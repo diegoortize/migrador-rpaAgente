@@ -46,6 +46,7 @@ Para comprobar cualquier texto Robin antes de pegarlo, o consultar una acción:
 ```bash
 migrar validar flujo.robin.txt
 migrar catalogo Excel.CloseExcel.Close
+migrar buscar "filtrar una tabla"
 ```
 
 - 🟢 **Verde:** plantilla verificada en PAD.
@@ -67,6 +68,7 @@ pytest
 | `src/migrador/traductor/` | Expresiones VB → PAD |
 | `src/migrador/diccionario/` | Equivalencias y plantillas verificadas |
 | `src/migrador/catalogo/` | 1.135 acciones de PAD y cuáles hemos capturado nosotros |
+| `src/migrador/buscador/` | Encuentra acciones de PAD con una descripción en español |
 | `src/migrador/validador/` | Comprueba el Robin antes de pegarlo |
 | `src/migrador/generador/` | IR → Robin |
 | `src/migrador/analizador/` | Informe de migrabilidad |

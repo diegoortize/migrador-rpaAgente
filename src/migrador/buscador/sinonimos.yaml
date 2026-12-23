@@ -1,0 +1,134 @@
+# Ayudas para buscar en español. Cambiar esto no afecta al Robin generado.
+
+# Palabras que significan lo mismo al buscar. Basta con la forma básica: plurales y
+# conjugaciones habituales se reconocen solas.
+grupos:
+  - [archivo, fichero, file, documento]
+  - [carpeta, directorio, folder]
+  - [correo, mail, email, mensaje]
+  - [tabla, datatable]
+  - [borrar, eliminar, quitar, suprimir, delete, remove]
+  - [vaciar, limpiar, clear]
+  - [agregar, añadir, insertar, sumar, anexar, add]
+  - [obtener, leer, recuperar, sacar, extraer, get, read]
+  - [escribir, guardar, rellenar, teclear, introducir, write]
+  - [abrir, iniciar, lanzar, launch]
+  - [cerrar, close]
+  - [finalizar, matar, terminar, kill]
+  - [enviar, mandar, send]
+  - [reemplazar, sustituir, cambiar, replace]
+  - [renombrar, nombre]
+  - [clic, click, pulsar, presionar, hacer clic]
+  - [navegador, explorador, browser]
+  - [web, internet, url, pagina]
+  - [ventana, aplicacion, escritorio, window]
+  - [programa, aplicacion, ejecutable]
+  - [boton, button]
+  - [desplegable, combo, lista desplegable]
+  - [casilla, checkbox]
+  - [teclas, tecla, atajo, hotkey]
+  - [texto, cadena, string]
+  - [unir, juntar, combinar, fusionar, concatenar, join, merge]
+  - [dividir, separar, partir, split]
+  - [aumentar, incrementar, contador]
+  - [aleatorio, azar, random]
+  - [duplicado, repetido]
+  - [vacio, blanco]
+  - [hoja, pestaña, worksheet, sheet]
+  - [libro, excel, workbook]
+  - [fecha, datetime, dia]
+  - [actual, hoy, ahora]
+  - [formato, convertir, pasar]
+  - [existe, existir, comprobar, verificar]
+  - [descargar, bajar, download]
+  - [cargar, subir, upload]
+  - [contraseña, credencial, password]
+  - [servicio web, api, rest, http]
+  - [sql, consulta, base de datos]
+  - [seleccionar, elegir, escoger]
+  - [esperar, wait]
+  - [ordenar, sort]
+  - [filtrar, filter, condicion]
+
+# Otras formas de llamar a una acción concreta.
+alias:
+  Database.ExecuteSqlStatement: consulta a la base de datos
+  Database.Connect: conectar con la base de datos
+  Display.InputDialog: pedir un dato al usuario, preguntar
+  Display.SelectFileDialog: el usuario elige un archivo
+  Excel.GetFirstFreeColumnRow: última fila con datos
+  Excel.RunMacro: macro de libro
+  Excel.LaunchExcel: abrir un libro
+  Excel.ReadFromExcel: leer un rango, una celda o la hoja
+  Excel.WriteToExcel: escribir en una celda o un rango
+  Outlook.SaveOutlookEmailMessages: descargar adjuntos
+  Outlook.RetrieveEmailMessages: bandeja de entrada, guardar adjuntos
+  Email.RetrieveEmails: bandeja de entrada, imap, guardar adjuntos
+  System.RunApplication: abrir un programa
+  Excel.SetColor: color de fondo
+  File.GetPathPart: extensión, nombre o carpeta de un archivo
+  Folder.GetFiles: listar archivos de un directorio
+  Text.ChangeCase: mayúsculas, minúsculas
+  Text.ConvertDateTimeToText: dar formato a una fecha
+  Text.ParseText: extraer con una expresión regular, regex, buscar en un texto
+  Text.Trim: quitar espacios al principio y al final
+  Text.Replace: sustituir un texto por otro
+  UIAutomation.SetWindowState: maximizar, minimizar, restaurar
+  Variables.FilterDataTable: filas que cumplen una condición, where, linq
+  Variables.IncreaseVariable: sumar a un contador
+  Variables.TruncateNumber: redondear, parte entera, decimales
+  Web.InvokeWebService: llamar a una api rest, petición http
+  Workstation.TakeScreenshot: captura de pantalla
+
+# Actividad de UiPath → acciones de PAD candidatas. El nombre exacto de la actividad cuenta
+# como alias de esas acciones.
+uipath:
+  Add Data Row: [Variables.AddRowToDataTable]
+  Add Data Column: [Variables.AddColumnToDataTable]
+  Add To Collection: [Variables.AddItemToList]
+  Append Range: [Excel.WriteToExcel, Excel.GetFirstFreeColumnRow]
+  Build Data Table: [Variables.CreateNewDatatable]
+  Check App State: [UIAutomation.IfWindowContains, UIAutomation.WaitForWindowContent, WebAutomation.WaitForWebPageContent]
+  Click: [UIAutomation.Click, WebAutomation.Click]
+  Close Application: [UIAutomation.CloseWindow]
+  Close Workbook: [Excel.CloseExcel]
+  Copy File: [File.Copy]
+  Create Directory: [Folder.Create]
+  Delete: [File.Delete, Folder.Delete]
+  Deserialize JSON: [Variables.ConvertJsonToCustomObject]
+  Element Exists: [UIAutomation.IfWindowContains, WebAutomation.IfWebPageContains]
+  Execute Macro: [Excel.RunMacro]
+  Execute Non Query: [Database.ExecuteSqlStatement]
+  Execute Query: [Database.ExecuteSqlStatement]
+  Extract Structured Data: [WebAutomation.ExtractData, UIAutomation.ExtractDataFromWindow]
+  Filter Data Table: [Variables.FilterDataTable]
+  Get Outlook Mail Messages: [Outlook.RetrieveEmailMessages]
+  Get Text: [UIAutomation.GetElementDetails, WebAutomation.GetDetailsOfElement]
+  HTTP Request: [Web.InvokeWebService]
+  Input Dialog: [Display.InputDialog]
+  Invoke Power Shell: [Scripting.RunPowershellScript]
+  Invoke Python Method: [Scripting.RunPythonScript]
+  Is Match: [Text.ParseText]
+  Join Data Tables: [Variables.JoinDataTable]
+  Kill Process: [System.TerminateProcess]
+  Matches: [Text.ParseText]
+  Merge Data Table: [Variables.MergeDataTables]
+  Move File: [File.Move]
+  Navigate To: [WebAutomation.GoToWebPage]
+  Open Browser: [WebAutomation.LaunchEdge, WebAutomation.LaunchChrome, WebAutomation.LaunchFirefox]
+  Output Data Table: [Variables.ConvertDataTableToCSV]
+  Path Exists: [File.IfFile, Folder.IfFolderExists]
+  Read CSV: [File.ReadFromCSVFile]
+  Read PDF Text: [Pdf.ExtractTextFromPDF]
+  Read Range: [Excel.ReadFromExcel]
+  Remove Duplicate Rows: [Variables.DeleteDuplicateRowsFromDataTable]
+  Select Item: [UIAutomation.SetDropDownListValueInWindow, WebAutomation.SetDropDownListValue]
+  Send Hotkey: [MouseAndKeyboard.SendKeys]
+  Send Outlook Mail Message: [Outlook.SendEmailThroughOutlook]
+  Send SMTP Mail Message: [Email.SendEmail]
+  Sort Data Table: [Variables.SortDataTable]
+  Start Process: [System.RunApplication]
+  Take Screenshot: [Workstation.TakeScreenshot, UIAutomation.TakeScreenshotOfUIElement]
+  Type Into: [UIAutomation.PopulateTextField, WebAutomation.PopulateTextField]
+  Write CSV: [File.WriteToCSVFile]
+  Write Range: [Excel.WriteToExcel]

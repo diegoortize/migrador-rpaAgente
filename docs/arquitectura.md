@@ -7,7 +7,7 @@
 | Lector | XAML → IR | Hecho |
 | Reglas (diccionario y traductor) | Resuelven lo conocido, sin coste y siempre igual | Hecho; por ampliar |
 | Catálogo | Acciones de PAD con parámetros y valores permitidos | Hecho |
-| Buscador (RAG) | Encuentra acciones por módulo y palabras clave; embeddings solo si no basta | Pendiente |
+| Buscador (RAG) | Encuentra acciones por palabras clave en español, módulo o actividad de UiPath | Hecho |
 | Agente | Strands con la API de Anthropic. Busca y propone una acción en JSON | Pendiente |
 | Validador | Rechaza acciones, parámetros, valores o sintaxis que PAD no acepte | Hecho |
 | Revisión y memoria | El usuario aprueba; lo aprobado se reutiliza sin llamar al modelo | Pendiente |

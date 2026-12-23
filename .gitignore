@@ -12,3 +12,4 @@ salida/
 
 # Proyectos y capturas de clientes: nunca se suben
 clientes/
+build/

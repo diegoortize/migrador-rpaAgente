@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from migrador import __version__
-from migrador import catalogo
+from migrador import buscador, catalogo
 from migrador.analizador.informe import informe_markdown, resumir
 from migrador.generador.robin import OpcionesRobin, generar_robin
 from migrador.ir import AMARILLO, ROJO, VERDE, Flujo
@@ -81,10 +81,11 @@ def _convertir(args: argparse.Namespace) -> int:
         return 1
     salida = Path(args.salida or f"salida/{p.nombre}")
     salida.mkdir(parents=True, exist_ok=True)
+    registro = "C:\\Users\\Public\\Documents\\" + re.sub(r"\W", "_", p.nombre) + ".log"
     opciones = OpcionesRobin(
         titulo_mensaje=args.titulo or p.nombre, variable_boton=args.variable_boton, trazas=args.trazas,
         registro_pad=args.registro == "pad",
-        archivo_registro=args.archivo_registro or rf"C:\Users\Public\Documents\{re.sub(r'\W', '_', p.nombre)}.log",
+        archivo_registro=args.archivo_registro or registro,
     )
     flujos, errores = _leer_flujos(p)
     problemas: list[tuple[str, Problema]] = []
@@ -143,6 +144,17 @@ def _catalogo(args: argparse.Namespace) -> int:
     return 0
 
 
+def _buscar(args: argparse.Namespace) -> int:
+    encontradas = buscador.buscar(args.consulta, args.modulo, args.limite)
+    for e in encontradas:
+        print(f"{e.nombre}  [{e.accion}]")
+        for f in e.variantes:
+            print(f"    {f.id}  ({f.fuente}{', premium' if f.premium else ''})")
+    if not encontradas:
+        print("Sin resultados.")
+    return 0 if encontradas else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="migrar", description="Migrador UiPath → Power Automate Desktop")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -176,6 +188,12 @@ def main(argv: list[str] | None = None) -> int:
     cat = sub.add_parser("catalogo", help="Muestra la ficha de una acción de PAD y de dónde sale")
     cat.add_argument("accion", help="Identificador, p. ej. Excel.CloseExcel.Close, o parte de él")
     cat.set_defaults(func=_catalogo)
+
+    bus = sub.add_parser("buscar", help="Busca acciones de PAD a partir de una descripción en español")
+    bus.add_argument("consulta", help="Qué se quiere hacer, o el nombre de una actividad de UiPath")
+    bus.add_argument("--modulo", help="Busca solo en un módulo, p. ej. Excel")
+    bus.add_argument("--limite", type=int, default=5, help="Número de acciones (por defecto, 5)")
+    bus.set_defaults(func=_buscar)
 
     args = parser.parse_args(argv)
     return args.func(args)
