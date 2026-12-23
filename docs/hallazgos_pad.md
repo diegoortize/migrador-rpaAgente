@@ -25,7 +25,7 @@ Validado en el entorno de pruebas copiando y pegando texto en el diseñador de P
 - `IF a > 3 THEN` va sin paréntesis, pero `LOOP WHILE (a) < (3)` lleva cada lado entre paréntesis.
 - Un parámetro de texto que es solo una variable va sin `$'''...'''` ni `%`: `Message: int_Contador`.
   El `x.ToString` de UiPath desaparece: PAD convierte a texto solo.
-- `SWITCH x` / `CASE = 1` / `END`, con 4 espacios de sangría por nivel. Falta capturar el caso por defecto.
+- `SWITCH x` / `CASE = 1` / `END`, con 4 espacios de sangría por nivel.
 - El título y la variable del botón de «Mostrar mensaje» son obligatorios en PAD, aunque en UiPath
   queden vacíos.
 - En PAD las variables no se declaran: existen desde el primer `SET` y valen para todo el flujo.
@@ -86,9 +86,29 @@ Validado en el entorno de pruebas copiando y pegando texto en el diseñador de P
 ### Sin equivalente directo
 
 - `Format Cells` (Excel moderno): no se capturó acción de formato en PAD.
-- `Log Message`: sigue pendiente decidir el reemplazo.
+- `Log Message`: existe `Logging.LogMessage`, pero es premium. Ver «Licencias».
 - LINQ (`AsEnumerable().Where(...)`, `CopyToDataTable`): rojo; el siguiente paso es reconocer
   el patrón «filtrar por columna = valor» y traducirlo a `FilterDataTable`.
+
+## Validado con las reglas nuevas (`reglas_validado.txt`, `source_y_aumentar.txt`)
+
+- `LOOP FOREACH x IN lista` sobre listas y tablas; celda de una fila: `row['Estado']`, también
+  dentro de un texto (`%row['Nombre']%`) y comparada con un texto.
+- `NEXT LOOP`, `EXIT LOOP`, `WAIT 2`, `DEFAULT` como último caso del `SWITCH`.
+- Listas `['a', 'b']` y tablas `{ ^['Col1', 'Col2'], ['a', 'b'] }`.
+- `File.WriteText` (sustituir y añadir) y `File.ReadTextFromFile.ReadText`, en UTF-8.
+- El icono de error es `Display.Icon.ErrorIcon`.
+- `@@source` se acepta antes de una acción.
+- «Aumentar variable» se acepta con y sin la salida `IncreasedValue=>`.
+
+## Licencias
+
+Algunas acciones se pegan sin problema, pero **al ejecutar** piden licencia premium. Según la
+[documentación de Microsoft](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference),
+del catálogo son `Logging.LogMessage` (confirmado en nuestro PAD) y las colas de trabajo
+(`WorkQueues`). El validador avisa. También lo son los conectores premium, las acciones
+personalizadas y [otras funciones](https://learn.microsoft.com/en-us/power-automate/desktop-flows/premium-features),
+como la ejecución desatendida o desde la nube.
 
 ## Pendiente de validar
 

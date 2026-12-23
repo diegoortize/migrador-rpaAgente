@@ -204,13 +204,14 @@ class _Validador:
 
     def _anotacion(self, linea: int, texto: str) -> None:
         clave = texto[2:].split(":")[0].strip().lower()
-        if clave == "source":
-            self._anotar(linea, AVISO, "@@source: nuestra captura lo admite, pero el catálogo dice que PAD lo rechaza")
-        elif clave != "copilotgeneratedaction":
+        # @@source: el catálogo dice que PAD lo rechaza, pero en el nuestro funciona (source_y_aumentar.txt).
+        if clave not in ("source", "copilotgeneratedaction"):
             self._anotar(linea, RECHAZO, f"PAD no admite la anotación @@{clave}")
         siguiente = self.lineas[linea].strip() if linea < len(self.lineas) else ""
         if not siguiente or siguiente.startswith(("#", "/#", "**")):
             self._anotar(linea, RECHAZO, f"@@{clave} debe ir justo antes de una acción")
+        elif re.match(r"(IF|ELSE|LOOP|SWITCH|CASE|DEFAULT|BLOCK|ON|END)\b", siguiente, re.I):
+            self._anotar(linea, AVISO, f"@@{clave} antes de {siguiente.split()[0]}: sin probar en PAD")
 
     def _on_error(self, linea: int, de_bloque: bool, resto: str, accion: Ficha | None, espera: bool) -> None:
         tipo = "ON BLOCK ERROR" if de_bloque else "ON ERROR"
@@ -267,6 +268,8 @@ class _Validador:
             self._anotar(linea, RECHAZO, f"la acción {nombre} no existe en el catálogo{pista}")
             return
         self.anterior = ficha
+        if ficha.premium:
+            self._anotar(linea, AVISO, f"{ficha.id} necesita licencia premium para ejecutarse")
         if ficha.clase != clase:
             forma = {"Action": "sola en su línea", "Condition": "como IF (...) THEN",
                      "Wait": "como WAIT (...)", "While": "como LOOP WHILE (...)"}[ficha.clase]

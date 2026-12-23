@@ -38,6 +38,9 @@ migrar convertir ruta/al/proyecto_uipath
 `convertir` deja en `salida/<proyecto>/` un `.robin.txt` por XAML (para pegar en PAD), la IR
 en `.ir.json` y el `informe.md`. Antes de terminar, valida el Robin generado.
 
+Los Log Message se escriben en un archivo de texto (`--archivo-registro` cambia la ruta). Con
+`--registro pad` usan el registro de PAD, que exige licencia premium.
+
 Para comprobar cualquier texto Robin antes de pegarlo, o consultar una acción:
 
 ```bash
@@ -67,7 +70,6 @@ pytest
 | `src/migrador/validador/` | Comprueba el Robin antes de pegarlo |
 | `src/migrador/generador/` | IR → Robin |
 | `src/migrador/analizador/` | Informe de migrabilidad |
-| `pruebas_pad/` | Textos cortos para comprobar en PAD la sintaxis nueva |
 | `ejemplos/` | Proyectos UiPath de prueba y capturas reales de PAD |
 | `docs/` | Contexto, arquitectura y hallazgos sobre PAD |
 

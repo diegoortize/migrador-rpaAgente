@@ -2,6 +2,12 @@
 # `opcionales`: entradas que el catálogo da por necesarias y nuestra captura omite.
 # `salidas_extra`: salidas que nuestra captura lleva y el catálogo no recoge.
 # Una prueba comprueba que esta lista coincide con las capturas.
+
+# Módulos que necesitan licencia premium, según la documentación de Microsoft
+# (learn.microsoft.com/power-automate/desktop-flows/actions-reference, revisada el 2026-12-23).
+# Log message lo confirmó además nuestro PAD al ejecutarlo.
+premium: [Logging, WorkQueues]
+
 acciones:
   DateTime.GetCurrentDateTime.Local: {fuente: ejemplos/PAD/Poc_04_Excel/Main.txt}
   Display.ShowMessageDialog.ShowMessage: {fuente: ejemplos/PAD/Poc_01_If.txt}
@@ -16,6 +22,8 @@ acciones:
   Excel.SetActiveWorksheet.ActivateWorksheetByName: {fuente: ejemplos/PAD/Poc_04_Excel/Main.txt}
   Excel.WriteToExcel.Write: {fuente: ejemplos/PAD/Poc_04_Excel/Escribir_Excel.txt}
   Excel.WriteToExcel.WriteCell: {fuente: ejemplos/PAD/Poc_04_Excel/Main.txt}
+  File.ReadTextFromFile.ReadText: {fuente: ejemplos/PAD/reglas_validado.txt}
+  File.WriteText: {fuente: ejemplos/PAD/reglas_validado.txt}
   File.RenameFiles.Rename: {fuente: ejemplos/PAD/Poc_04_Excel/Main.txt}
   Text.ConvertDateTimeToText.FromCustomDateTime: {fuente: ejemplos/PAD/Poc_04_Excel/Main.txt}
   UIAutomation.Click.Click: {fuente: ejemplos/PAD/selector_escritorio_excel.txt}

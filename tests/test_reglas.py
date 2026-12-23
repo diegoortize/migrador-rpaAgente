@@ -1,4 +1,4 @@
-"""Reglas con sintaxis del catálogo: bucles, esperas, registro, Default y archivos de texto."""
+"""Reglas validadas en `ejemplos/PAD/reglas_validado.txt`: bucles, esperas, registro, Default y archivos de texto."""
 
 import re
 from pathlib import Path
@@ -12,15 +12,15 @@ from migrador.generador.robin import OpcionesRobin, generar_robin
 from migrador.ir import AMARILLO, ROJO, VERDE
 from migrador.lector.xaml import _segundos, leer_xaml
 from migrador.traductor.expresiones import traducir
-from migrador.validador import validar
+from migrador.validador import AVISO, validar
 
-RAIZ = Path(__file__).resolve().parents[1]
 MAIN = Path(__file__).parent / "fixtures/proyecto_reglas/Main.xaml"
 
 ESPERADO = """\
 SET int_Indice TO 0
-Logging.LogMessage Message: $'''Inicio''' LogLevel: Logging.LogLevel.InfoLevel
-Logging.LogMessage Message: $'''Ruta: %in_Ruta%''' LogLevel: Logging.LogLevel.WarningLevel
+SET RutaRegistro TO $'''C:\\\\Users\\\\Public\\\\Documents\\\\migrador.log'''
+File.WriteText File: RutaRegistro TextToWrite: $'''[Info] Inicio''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
+File.WriteText File: RutaRegistro TextToWrite: $'''[Warn] Ruta: %in_Ruta%''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
 SET int_Indice TO -1
 LOOP FOREACH item IN in_Nombres
     SET int_Indice TO int_Indice + 1
@@ -49,15 +49,20 @@ END
 
 def test_robin_de_las_reglas():
     robin = generar_robin(leer_xaml(MAIN), OpcionesRobin(encabezado=False))
-    sin_avisos = [l for l in robin.splitlines() if not l.strip().startswith("# REVISAR")]
-    assert sin_avisos == ESPERADO.splitlines()
+    assert robin.splitlines() == ESPERADO.splitlines()
     assert validar(robin, ["in_Nombres", "in_Tabla", "in_Ruta"]) == []
 
 
-def test_nada_se_da_por_verificado():
-    pasos = {p.accion: p.estado_total() for p in leer_xaml(MAIN).todos_los_pasos()}
-    for accion in ("para_cada", "para_cada.fila", "esperar", "registro.escribir", "archivo.leer_texto", "segun"):
-        assert pasos[accion] == AMARILLO, accion
+def test_todo_verde():
+    assert {p.estado_total() for p in leer_xaml(MAIN).todos_los_pasos()} == {VERDE}
+
+
+def test_registro_de_pad_avisa_de_la_licencia():
+    robin = generar_robin(leer_xaml(MAIN), OpcionesRobin(registro_pad=True))
+    assert "Logging.LogMessage Message: $'''Ruta: %in_Ruta%''' LogLevel: Logging.LogLevel.WarningLevel" in robin
+    assert "RutaRegistro" not in robin
+    avisos = [p for p in validar(robin) if "premium" in p.mensaje]
+    assert len(avisos) == 2 and all(p.gravedad == AVISO for p in avisos)
 
 
 def test_verde_solo_con_captura_propia():
@@ -84,23 +89,17 @@ def test_segundos(duracion, es_expresion, segundos):
     assert _segundos(duracion, es_expresion) == segundos
 
 
-@pytest.mark.parametrize("vb, contexto, pad", [
-    ('row("Total")', "valor", "row['Total']"),
-    ('row(0).ToString()', "texto", "row[0]"),
-    ('"A" & row("B").ToString & "C"', "valor", "$'''A%row['B']%C'''"),
-    ('row("Total") + 1', "valor", "row['Total'] + 1"),
+@pytest.mark.parametrize("vb, contexto, pad, estado", [
+    ('row("Total")', "valor", "row['Total']", VERDE),
+    ('row(0).ToString()', "texto", "row[0]", AMARILLO),
+    ('"A" & row("B").ToString & "C"', "valor", "$'''A%row['B']%C'''", VERDE),
+    ('row("Total") + 1', "valor", "row['Total'] + 1", VERDE),
 ])
-def test_celdas_de_una_fila(vb, contexto, pad):
+def test_celdas_de_una_fila(vb, contexto, pad, estado):
     e = traducir(vb, contexto, {"row": "fila"})
-    assert (e.pad, e.estado) == (pad, AMARILLO)
+    assert (e.pad, e.estado) == (pad, estado)
 
 
 @pytest.mark.parametrize("vb", ['row("O\'Neil")', 'row("A").ToString.Trim', 'otra("A").ToString', 'row(columna)'])
 def test_celdas_que_no_se_traducen(vb):
     assert traducir(vb, "valor", {"row": "fila"}).estado == ROJO
-
-
-@pytest.mark.parametrize("prueba", sorted((RAIZ / "pruebas_pad").glob("*.txt")), ids=lambda f: f.stem)
-def test_los_textos_para_probar_en_pad_son_validos(prueba):
-    graves = [p for p in validar(prueba.read_text(encoding="utf-8")) if "@@source" not in p.mensaje]
-    assert graves == []

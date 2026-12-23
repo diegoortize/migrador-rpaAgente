@@ -9,7 +9,7 @@ Cubre el subconjunto del MVP:
 - Fecha actual con formato: `Now.ToString("dd_MM_yyyy")` → `%str_FechaActual%`, más dos
   acciones previas: fecha actual y fecha a texto (ver `ejemplos/PAD/Poc_04_Excel/Main.txt`).
 - Celdas de una fila dentro de «para cada»: `row("Estado").ToString` → `row['Estado']`,
-  en amarillo hasta pegarlo en nuestro PAD.
+  verificado en `ejemplos/PAD/reglas_validado.txt`. Por posición (`row(0)`) sigue en amarillo.
 - Lógica `AndAlso`/`Not` → `AND`/`NOT` (verificado en `ejemplos/PAD/demo_mixto_validado.txt`);
   `OrElse` → `OR` sigue en amarillo hasta capturarlo.
 
@@ -207,7 +207,7 @@ def traducir(
     expr = Expresion(original=original)
     try:
         toks = _agrupar_celdas(_agrupar_fechas(_tokens(original)), tipos)
-        celdas = any(t.startswith("celda") for t, _ in toks)
+        celdas = any(t.startswith("celda") and v.endswith("]") and not v.endswith("']") for t, v in toks)
         if not toks:
             raise _NoTraducible("expresión vacía")
 
@@ -248,8 +248,9 @@ def traducir(
             if tipo == "texto":
                 contenido, est, nota = _literal_texto(valor[1:-1])
                 partes.append(f"$'''{contenido}'''")
-                estado = peor(estado, AMARILLO)
-                notas.append(nota or "texto dentro de una operación: verificar en PAD")
+                # Comparar con un texto está verificado (reglas_validado.txt); otras operaciones, no.
+                estado = peor(estado, est if hay_comparacion else AMARILLO)
+                notas.append(nota or ("" if hay_comparacion else "texto dentro de una operación: verificar en PAD"))
             elif tipo == "numero" or tipo.startswith("celda"):
                 partes.append(valor)
             elif tipo == "ident" and valor.lower() in _LOGICOS:
@@ -291,7 +292,7 @@ def traducir(
 
 def _avisar_celda(expr: Expresion) -> Expresion:
     expr.estado = peor(expr.estado, AMARILLO)
-    expr.nota = "; ".join(filter(None, [expr.nota, "celda de una fila: sintaxis del catálogo"]))
+    expr.nota = "; ".join(filter(None, [expr.nota, "celda por posición: sintaxis del catálogo"]))
     return expr
 
 

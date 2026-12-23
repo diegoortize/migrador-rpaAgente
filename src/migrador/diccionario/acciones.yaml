@@ -60,14 +60,14 @@ acciones:
     robin:
       abrir: "SWITCH {valor}"
       caso: "CASE = {valor}"
-      defecto: "DEFAULT"  # Fuente: catalogo. El lector lo marca en amarillo.
+      defecto: "DEFAULT"  # ejemplos/PAD/reglas_validado.txt
       cerrar: "END"
 
   para_cada:
     descripcion: Repetir por cada elemento de una lista
     uipath: ["ui:ForEach", ForEach]
-    estado: amarillo
-    fuente: catalogo
+    estado: verde
+    fuente: ejemplos/PAD/reglas_validado.txt
     robin: &para_cada
       abrir: "LOOP FOREACH {elemento} IN {lista}"
       cerrar: "END"
@@ -75,34 +75,40 @@ acciones:
   para_cada.fila:
     descripcion: Repetir por cada fila de una tabla
     uipath: ["ui:ForEachRow"]
-    estado: amarillo
-    fuente: catalogo
+    estado: verde
+    fuente: ejemplos/PAD/reglas_validado.txt
     robin: *para_cada
 
   bucle.salir:
     descripcion: Salir del bucle
     uipath: ["ui:Break"]
-    estado: amarillo
-    fuente: catalogo
+    estado: verde
+    fuente: ejemplos/PAD/reglas_validado.txt
     robin: "EXIT LOOP"
 
   bucle.siguiente:
     descripcion: Pasar a la siguiente vuelta del bucle
     uipath: ["ui:Continue"]
-    estado: amarillo
-    fuente: catalogo
+    estado: verde
+    fuente: ejemplos/PAD/reglas_validado.txt
     robin: "NEXT LOOP"
 
   esperar:
     descripcion: Esperar unos segundos
     uipath: ["ui:Delay", Delay]
-    estado: amarillo
-    fuente: catalogo
+    estado: verde
+    fuente: ejemplos/PAD/reglas_validado.txt
     robin: "WAIT {segundos}"
 
+  # Log Message tiene dos salidas posibles; se elige con `migrar convertir --registro`.
   registro.escribir:
-    descripcion: Escribir un mensaje en el registro del flujo
+    descripcion: Añadir un mensaje a un archivo de registro (no necesita premium)
     uipath: ["ui:LogMessage"]
+    estado: verde
+    fuente: ejemplos/PAD/reglas_validado.txt
+    robin: "File.WriteText File: {archivo} TextToWrite: {mensaje} AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8"
+  registro.pad:
+    descripcion: Escribir en el registro de PAD (necesita licencia premium)
     estado: amarillo
     fuente: catalogo
     robin: "Logging.LogMessage Message: {mensaje} LogLevel: Logging.LogLevel.{nivel}"
@@ -189,20 +195,20 @@ acciones:
   archivo.leer_texto:
     descripcion: Leer un archivo de texto
     uipath: ["ui:ReadTextFile"]
-    estado: amarillo
-    fuente: catalogo
+    estado: verde
+    fuente: ejemplos/PAD/reglas_validado.txt
     robin: "File.ReadTextFromFile.ReadText File: {archivo} Encoding: File.TextFileEncoding.{codificacion} Content=> {salida}"
   archivo.escribir_texto:
     descripcion: Escribir un archivo de texto, sustituyendo el que haya
     uipath: ["ui:WriteTextFile"]
-    estado: amarillo
-    fuente: catalogo
+    estado: verde
+    fuente: ejemplos/PAD/reglas_validado.txt
     robin: "File.WriteText File: {archivo} TextToWrite: {texto} AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.{codificacion}"
   archivo.agregar_linea:
     descripcion: Añadir una línea al final de un archivo de texto
     uipath: ["ui:AppendLine"]
-    estado: amarillo
-    fuente: catalogo
+    estado: verde
+    fuente: ejemplos/PAD/reglas_validado.txt
     robin: "File.WriteText File: {archivo} TextToWrite: {texto} AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.{codificacion}"
 
   # --- Acciones previas que genera el traductor de expresiones -----------------

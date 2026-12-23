@@ -65,7 +65,7 @@ def test_ejemplos_reales_todo_verde():
 def test_proyecto_mixto_semaforo():
     flujo = leer_xaml(MIXTO / "Main.xaml")
     r = resumir([flujo])
-    assert (r.por_estado[VERDE], r.por_estado[AMARILLO], r.por_estado[ROJO]) == (10, 3, 1)
+    assert (r.por_estado[VERDE], r.por_estado[AMARILLO], r.por_estado[ROJO]) == (13, 0, 1)
     assert [a.nombre for a in flujo.argumentos] == ["in_Cliente", "out_Total"]
 
 
@@ -129,9 +129,13 @@ def test_poc4_obtener_datos():
 
 def test_poc4_escribir_guarda_al_cerrar():
     # La captura no incluía el Log Message final del proyecto de UiPath.
-    registro = "Logging.LogMessage Message: $'''Se ingresaron los datos filtrados''' LogLevel: Logging.LogLevel.InfoLevel"
+    ruta = r"SET RutaRegistro TO $'''C:\\Users\\Public\\Documents\\migrador.log'''"
+    registro = (
+        "File.WriteText File: RutaRegistro TextToWrite: $'''[Info] Se ingresaron los datos filtrados''' "
+        "AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8"
+    )
     esperado = _esperado_poc4("Escribir_Excel", {CERRAR: CERRAR_GUARDAR})
-    assert _generado_poc4("Escribir_Excel") == esperado + [registro]
+    assert _generado_poc4("Escribir_Excel") == [ruta] + esperado + [registro]
 
 
 def test_poc4_linq_queda_en_rojo():

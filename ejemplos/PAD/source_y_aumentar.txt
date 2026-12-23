@@ -1,0 +1,5 @@
+# Validado en PAD el 2026-12-23: las dos formas se pegan sin problema.
+@@source: 'UiPath:Assign_1'
+SET Contador TO 1
+# Aumentar variable también se acepta sin la salida IncreasedValue.
+Variables.IncreaseVariable Value: Contador IncrementValue: 1

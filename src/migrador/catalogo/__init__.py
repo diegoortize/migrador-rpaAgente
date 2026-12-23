@@ -47,6 +47,8 @@ class Ficha:
     errores: tuple[str, ...]
     fuente: str
     captura: str = ""
+    premium: bool = False
+    """Necesita licencia premium de Power Automate para ejecutarse."""
 
     def entrada(self, nombre: str) -> Parametro | None:
         return next((p for p in self.entradas if p.nombre.lower() == nombre.lower()), None)
@@ -83,7 +85,7 @@ def _parametro(datos: dict[str, Any], ejemplo: str) -> Parametro:
     return Parametro(datos["name"], datos["type"], valores, prefijo)
 
 
-def _ficha(datos: dict[str, Any], propia: dict[str, Any] | None) -> Ficha:
+def _ficha(datos: dict[str, Any], propia: dict[str, Any] | None, premium: bool) -> Ficha:
     propia = propia or {}
     errores = datos["error_handling"]
     en_blanco = re.findall(r"(\w+): ``", datos["template"])
@@ -101,14 +103,19 @@ def _ficha(datos: dict[str, Any], propia: dict[str, Any] | None) -> Ficha:
         errores=tuple(errores["errors"]),
         fuente=PROPIA if propia else TERCEROS,
         captura=propia.get("fuente", ""),
+        premium=premium,
     )
 
 
 @lru_cache(maxsize=1)
 def cargar() -> Catalogo:
     datos = json.loads((_CARPETA / "datos" / "PAD_Robin_ActionKB.json").read_text(encoding="utf-8-sig"))
-    propias = yaml.safe_load((_CARPETA / "propias.yaml").read_text(encoding="utf-8"))["acciones"]
-    fichas = {a["actionId"].lower(): _ficha(a, propias.get(a["actionId"])) for a in datos["actions"]}
+    nuestro = yaml.safe_load((_CARPETA / "propias.yaml").read_text(encoding="utf-8"))
+    premium, propias = nuestro["premium"], nuestro["acciones"]
+    fichas = {
+        a["actionId"].lower(): _ficha(a, propias.get(a["actionId"]), a["module"] in premium)
+        for a in datos["actions"]
+    }
     ausentes = [i for i in propias if i.lower() not in fichas]
     if ausentes:
         raise ValueError(f"propias.yaml cita acciones que no están en el catálogo: {ausentes}")

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -81,7 +82,9 @@ def _convertir(args: argparse.Namespace) -> int:
     salida = Path(args.salida or f"salida/{p.nombre}")
     salida.mkdir(parents=True, exist_ok=True)
     opciones = OpcionesRobin(
-        titulo_mensaje=args.titulo or p.nombre, variable_boton=args.variable_boton, trazas=args.trazas
+        titulo_mensaje=args.titulo or p.nombre, variable_boton=args.variable_boton, trazas=args.trazas,
+        registro_pad=args.registro == "pad",
+        archivo_registro=args.archivo_registro or rf"C:\Users\Public\Documents\{re.sub(r'\W', '_', p.nombre)}.log",
     )
     flujos, errores = _leer_flujos(p)
     problemas: list[tuple[str, Problema]] = []
@@ -133,6 +136,8 @@ def _catalogo(args: argparse.Namespace) -> int:
     for x in f.entradas:
         print(f"  {x.nombre} ({x.tipo}){': ' + ', '.join(x.valores) if x.valores else ''}")
     print(f"Salidas:  {', '.join(f.salidas) or 'ninguna'}")
+    if f.premium:
+        print("Licencia: premium")
     if f.variantes:
         print(f"Variantes: {', '.join(f.variantes)}")
     return 0
@@ -157,6 +162,9 @@ def main(argv: list[str] | None = None) -> int:
     con.add_argument("-o", "--salida", help="Carpeta de salida (por defecto salida/<proyecto>)")
     con.add_argument("--titulo", help="Título de los mensajes cuando UiPath no lo trae (por defecto, el nombre del proyecto)")
     con.add_argument("--variable-boton", default="BotonPresionado", help="Variable para el botón pulsado en los mensajes")
+    con.add_argument("--registro", choices=["archivo", "pad"], default="archivo",
+                     help="Log Message: a un archivo de texto (por defecto) o al registro de PAD, que exige licencia premium")
+    con.add_argument("--archivo-registro", help="Ruta del archivo de registro (por defecto, Documentos públicos)")
     con.add_argument("--trazas", action="store_true", help="Añade @@source con el IdRef de UiPath antes de cada acción")
     con.set_defaults(func=_convertir)
 

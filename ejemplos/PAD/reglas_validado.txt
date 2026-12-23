@@ -1,8 +1,9 @@
-# Prueba 1: reglas del paso 5
+# Validado en PAD el 2026-12-23: se pega y se ejecuta con el resultado esperado.
+# Log message se pega, pero al ejecutar exige licencia premium: se probó comentado.
 SET Ruta TO $'''C:\\Users\\Public\\Documents\\prueba_migrador.txt'''
 SET Nombres TO ['Ana', 'Luis', 'Eva']
 SET Tabla TO { ^['Nombre', 'Estado'], ['Ana', 'Pendiente'], ['Luis', 'Pagada'], ['Eva', 'Pendiente'] }
-Logging.LogMessage Message: $'''Inicio de la prueba''' LogLevel: Logging.LogLevel.InfoLevel
+# Logging.LogMessage Message: $'''Inicio de la prueba''' LogLevel: Logging.LogLevel.InfoLevel
 File.WriteText File: Ruta TextToWrite: $'''Inicio''' AppendNewLine: True IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
 SET Indice TO -1
 LOOP FOREACH item IN Nombres

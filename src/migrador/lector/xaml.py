@@ -46,11 +46,7 @@ NOTA_CATALOGO = "sintaxis del catálogo, aún sin pegar en nuestro PAD"
 
 _VARIABLE = re.compile(r"[A-Za-z_]\w*")
 
-# Nivel de Log Message → nivel de PAD, que solo tiene tres.
-_NIVELES = {
-    "trace": "InfoLevel", "verbose": "InfoLevel", "info": "InfoLevel",
-    "warn": "WarningLevel", "error": "ErrorLevel", "fatal": "ErrorLevel",
-}
+_NIVELES = {"Trace", "Verbose", "Info", "Warn", "Error", "Fatal"}
 _CODIFICACIONES = {"utf-8": "UTF8", "utf8": "UTF8", "unicode": "Unicode", "utf-16": "Unicode"}
 
 # Contenedores que no son actividades pero envuelven otras (cuerpo de los scopes).
@@ -287,8 +283,6 @@ class LectorXaml:
         defecto = self._bloque(el.find(f"{el.tag}.Default"))
         if defecto:
             paso.bloques["defecto"] = defecto
-            paso.estado = AMARILLO
-            paso.notas.append(f"DEFAULT: {NOTA_CATALOGO}")
         if tipo not in ("entero", "texto"):
             paso.estado = AMARILLO if paso.estado == VERDE else paso.estado
             paso.notas.append(f"Switch de tipo {tipo}: verificar en PAD.")
@@ -369,12 +363,10 @@ class LectorXaml:
         else:
             paso.params["mensaje"] = mensaje
         nivel = (_texto_expresion(el.get("Level"))[0] or "Info").split(".")[-1]
-        paso.params["nivel"] = _NIVELES.get(nivel.lower(), "")
-        if not paso.params["nivel"]:
+        paso.params["nivel"] = nivel.capitalize()
+        if paso.params["nivel"] not in _NIVELES:
             paso.estado = ROJO
             paso.notas.append(f"Nivel «{nivel}» desconocido.")
-        elif nivel.lower() in ("trace", "verbose", "fatal"):
-            paso.notas.append(f"PAD no tiene el nivel {nivel}: se usa {paso.params['nivel']}")
         return [paso]
 
     def _a_mensaje_mostrar(self, el, origen) -> list[Paso]:

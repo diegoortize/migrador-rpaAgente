@@ -13,9 +13,15 @@ from dataclasses import dataclass
 
 from migrador.diccionario import Diccionario, cargar
 from migrador.ir import AMARILLO, ROJO, Expresion, Flujo, Paso, peor
-from migrador.traductor.expresiones import partir_comparacion
+from migrador.traductor.expresiones import partir_comparacion, traducir
 
 SANGRIA = "    "
+
+# Nivel de UiPath → nivel del registro de PAD, que solo tiene tres.
+_NIVELES_PAD = {
+    "Trace": "InfoLevel", "Verbose": "InfoLevel", "Info": "InfoLevel",
+    "Warn": "WarningLevel", "Error": "ErrorLevel", "Fatal": "ErrorLevel",
+}
 
 
 @dataclass
@@ -23,6 +29,8 @@ class OpcionesRobin:
     titulo_mensaje: str = "Mensaje"          # PAD exige título; UiPath lo deja vacío.
     variable_boton: str = "BotonPresionado"  # PAD exige variable de salida del botón.
     encabezado: bool = True                  # Comentario inicial con el origen.
+    registro_pad: bool = False               # Log Message con el registro de PAD (premium) en vez de un archivo.
+    archivo_registro: str = r"C:\Users\Public\Documents\migrador.log"
     trazas: bool = False                     # `@@source: 'UiPath:<IdRef>'` antes de cada acción.
 
 
@@ -41,6 +49,11 @@ class GeneradorRobin:
         for var in flujo.variables:
             if var.valor_inicial is not None:
                 self._valor_inicial(var.nombre, var.valor_inicial)
+        if not self.op.registro_pad and any(
+            p.accion == "registro.escribir" and self._se_genera(p) for p in flujo.todos_los_pasos()
+        ):
+            ruta = traducir('"' + self.op.archivo_registro + '"').pad
+            self._linea(0, self.dic.robin("asignar").format(variable="RutaRegistro", valor=ruta))
         self._bloque(flujo.pasos, 0)
         return "\n".join(self.lineas) + "\n"
 
@@ -236,8 +249,18 @@ class GeneradorRobin:
         valores = {k: v.pad if isinstance(v, Expresion) else v for k, v in paso.params.items()}
         self._linea(nivel, self.dic.robin(paso.accion).format(**valores))
 
-    _g_bucle_salir = _g_bucle_siguiente = _g_esperar = _g_registro_escribir = _simple
+    _g_bucle_salir = _g_bucle_siguiente = _g_esperar = _simple
     _g_archivo_leer_texto = _g_archivo_escribir_texto = _g_archivo_agregar_linea = _simple
+
+    def _g_registro_escribir(self, paso: Paso, nivel: int) -> None:
+        mensaje, gravedad = paso.params["mensaje"].pad, paso.params["nivel"]
+        if self.op.registro_pad:
+            self._comentario(nivel, "REVISAR: Log message necesita licencia premium de Power Automate")
+            self._linea(nivel, self.dic.robin("registro.pad").format(mensaje=mensaje, nivel=_NIVELES_PAD[gravedad]))
+            return
+        contenido = mensaje[4:-3] if mensaje.startswith("$'''") else f"%{mensaje}%"
+        self._linea(nivel, self.dic.robin("registro.escribir").format(
+            archivo="RutaRegistro", mensaje=f"$'''[{gravedad}] {contenido}'''"))
 
     def _g_mensaje_mostrar(self, paso: Paso, nivel: int) -> None:
         titulo = paso.params.get("titulo")
