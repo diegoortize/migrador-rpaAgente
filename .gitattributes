@@ -1,0 +1,2 @@
+# Datos de terceros: se guardan byte a byte (su huella se comprueba en las pruebas).
+src/migrador/catalogo/datos/* -text

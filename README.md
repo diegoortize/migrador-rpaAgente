@@ -3,8 +3,8 @@
 Migra automatizaciones de **UiPath** a **Power Automate Desktop (PAD)**: resuelve con reglas
 lo conocido y deja a un agente de IA solo lo que las reglas no cubren.
 
-> **Estado:** funciona la parte de reglas, heredada de `migrador-rpa`. El catálogo, el
-> validador y el agente todavía no están programados. Ver el plan en `docs/contexto.md`.
+> **Estado:** funcionan las reglas (heredadas de `migrador-rpa`), el catálogo de acciones y el
+> validador. El agente todavía no está programado. Ver el plan en `docs/contexto.md`.
 
 ## Arquitectura
 
@@ -36,7 +36,14 @@ migrar convertir ruta/al/proyecto_uipath
 ```
 
 `convertir` deja en `salida/<proyecto>/` un `.robin.txt` por XAML (para pegar en PAD), la IR
-en `.ir.json` y el `informe.md`.
+en `.ir.json` y el `informe.md`. Antes de terminar, valida el Robin generado.
+
+Para comprobar cualquier texto Robin antes de pegarlo, o consultar una acción:
+
+```bash
+migrar validar flujo.robin.txt
+migrar catalogo Excel.CloseExcel.Close
+```
 
 - 🟢 **Verde:** plantilla verificada en PAD.
 - 🟡 **Amarillo:** sintaxis sin verificar; lleva un `# REVISAR`.
@@ -56,10 +63,18 @@ pytest
 | `src/migrador/ir.py` | Representación intermedia |
 | `src/migrador/traductor/` | Expresiones VB → PAD |
 | `src/migrador/diccionario/` | Equivalencias y plantillas verificadas |
+| `src/migrador/catalogo/` | 1.135 acciones de PAD y cuáles hemos capturado nosotros |
+| `src/migrador/validador/` | Comprueba el Robin antes de pegarlo |
 | `src/migrador/generador/` | IR → Robin |
 | `src/migrador/analizador/` | Informe de migrabilidad |
 | `ejemplos/` | Proyectos UiPath de prueba y capturas reales de PAD |
 | `docs/` | Contexto, arquitectura y hallazgos sobre PAD |
+
+## Créditos
+
+El catálogo de acciones es [PAD Robin Action KB](https://github.com/JoeG592/pad-robin-action-kb),
+de Joe Green, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se
+incluye sin cambios; versión y detalles en `src/migrador/catalogo/ORIGEN.md`.
 
 ## Confidencialidad
 

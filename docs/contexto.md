@@ -31,8 +31,8 @@ Propuestas, por confirmar al llegar a su paso:
 
 1. ✅ Crear el proyecto.
 2. ✅ Traer lo útil de `migrador-rpa` (commit `7b1369a`).
-3. Incorporar el catálogo, con versión fija y atribución.
-4. Validador: acepta todas las capturas y rechaza `Display.Icon.Error`.
+3. ✅ Incorporar el catálogo, con versión fija y atribución.
+4. ✅ Validador: acepta todas las capturas y rechaza `Display.Icon.Error`.
 5. Ampliar reglas sin IA: For Each, Delay, Log Message, Default del Switch, archivos de texto.
 6. Buscador, medido con una lista de casos conocidos.
 7. Configurar la API (`ANTHROPIC_API_KEY`) y comparar modelos.

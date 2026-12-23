@@ -20,7 +20,7 @@ migrar = "migrador.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-migrador = ["diccionario/*.yaml"]
+migrador = ["diccionario/*.yaml", "catalogo/*.yaml", "catalogo/*.md", "catalogo/datos/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

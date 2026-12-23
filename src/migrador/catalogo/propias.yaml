@@ -1,0 +1,23 @@
+# Acciones capturadas en nuestro PAD (`ejemplos/PAD/`). Tienen prioridad sobre el catálogo.
+# `opcionales`: entradas que el catálogo da por necesarias y nuestra captura omite.
+# `salidas_extra`: salidas que nuestra captura lleva y el catálogo no recoge.
+# Una prueba comprueba que esta lista coincide con las capturas.
+acciones:
+  DateTime.GetCurrentDateTime.Local: {fuente: ejemplos/PAD/Poc_04_Excel/Main.txt}
+  Display.ShowMessageDialog.ShowMessage: {fuente: ejemplos/PAD/Poc_01_If.txt}
+  Excel.AddWorksheet: {fuente: ejemplos/PAD/Poc_04_Excel/Main.txt}
+  Excel.CloseExcel.Close: {fuente: ejemplos/PAD/Poc_04_Excel/Main.txt}
+  Excel.CloseExcel.CloseAndSave: {fuente: ejemplos/PAD/Poc_04_Excel/Main.txt}
+  Excel.InsertRow: {fuente: ejemplos/PAD/Poc_04_Excel/Main.txt}
+  Excel.LaunchExcel.LaunchAndOpenUnderExistingProcess:
+    fuente: ejemplos/PAD/Poc_04_Excel/Main.txt
+    opcionales: [ReadProtectionPassword, WriteProtectionPassword]
+  Excel.ReadFromExcel.ReadAllCells: {fuente: ejemplos/PAD/Poc_04_Excel/Obtener_Datos_Excel.txt}
+  Excel.SetActiveWorksheet.ActivateWorksheetByName: {fuente: ejemplos/PAD/Poc_04_Excel/Main.txt}
+  Excel.WriteToExcel.Write: {fuente: ejemplos/PAD/Poc_04_Excel/Escribir_Excel.txt}
+  Excel.WriteToExcel.WriteCell: {fuente: ejemplos/PAD/Poc_04_Excel/Main.txt}
+  File.RenameFiles.Rename: {fuente: ejemplos/PAD/Poc_04_Excel/Main.txt}
+  Text.ConvertDateTimeToText.FromCustomDateTime: {fuente: ejemplos/PAD/Poc_04_Excel/Main.txt}
+  UIAutomation.Click.Click: {fuente: ejemplos/PAD/selector_escritorio_excel.txt}
+  Variables.FilterDataTable: {fuente: ejemplos/PAD/Poc_04_Excel/Filtrar_Pendientes.txt}
+  Variables.IncreaseVariable: {fuente: ejemplos/PAD/Poc_02_While.txt, salidas_extra: [IncreasedValue]}
