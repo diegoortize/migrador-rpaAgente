@@ -1,0 +1,26 @@
+# Migrado desde UiPath: Main.xaml
+SET str_Estado TO $'''Pendiente'''
+SET int_Intentos TO 0
+# REVISAR: valor inicial de bool_Listo: SET con booleano: verificar en PAD; valor por defecto de UiPath
+SET bool_Listo TO False
+# Demo: casos verdes, amarillos y rojos
+# TODO [rojo] ui:LogMessage «Log inicio» (LogMessage_1): PAD no tiene registro de mensajes; falta decidir el reemplazo (archivo de log o comentario).
+SET str_Estado TO $'''Procesando %in_Cliente%'''
+# REVISAR: «int_Intentos < 3 AndAlso Not bool_Listo»: operador lógico sin verificar en PAD
+# REVISAR: condición compuesta en LOOP WHILE, sin verificar en PAD
+LOOP WHILE (int_Intentos < 3 AND NOT bool_Listo)
+    SET int_Intentos TO int_Intentos + 1
+    IF int_Intentos = 3 THEN
+        # REVISAR: «True»: SET con booleano: verificar en PAD
+        SET bool_Listo TO True
+    END
+    # TODO [rojo] ui:Delay «Esperar» (Delay_1): Falta la captura de «Esperar» en PAD.
+END
+# TODO [rojo] Assign «Contar filas» (Assign_4): «dt_Datos.Rows.Count»: usa propiedades o métodos de .NET
+SWITCH str_Estado
+    CASE = $'''Pendiente'''
+        Display.ShowMessageDialog.ShowMessage Title: $'''Demo_Mixto''' Message: $'''Sigue pendiente''' Icon: Display.Icon.None Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False ButtonPressed=> BotonPresionado
+END
+# TODO [rojo] Caso Default de Switch «Según estado» (Switch`1_1) con 1 paso(s): falta la captura de PAD.
+Display.ShowMessageDialog.ShowMessage Title: $'''Resultado''' Message: $'''Intentos: %int_Intentos% de 3''' Icon: Display.Icon.None Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False ButtonPressed=> BotonPresionado
+# TODO [rojo] ui:InvokeWorkflowFile «Procesar» (InvokeWorkflowFile_1): Se migrará como CALL a un subflujo; faltan las variables de entrada y salida.

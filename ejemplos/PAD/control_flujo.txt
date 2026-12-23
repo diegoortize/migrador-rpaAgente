@@ -1,0 +1,14 @@
+# Plantillas Robin validadas en PAD (se pegan y ejecutan sin errores)
+# Comentario de una línea
+SET Contador TO 0
+SET Nombre TO $'''Prueba de migración'''
+**REGION Bucle de prueba
+LOOP LoopIndex FROM 1 TO 3 STEP 1
+    SET Contador TO Contador + 1
+END
+**ENDREGION
+IF Contador = 3 THEN
+    SET Resultado TO $'''ok'''
+ELSE
+    SET Resultado TO $'''falló'''
+END

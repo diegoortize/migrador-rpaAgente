@@ -1,0 +1,16 @@
+SET str_RutaExcel TO $'''C:\\Datos\\Facturas.xlsx'''
+CALL Obtener_Datos_Excel Archivo: str_RutaExcel out_dt_Datos=> dt_Facturas
+CALL Filtrar_Pendientes in_dt_Facturas: dt_Facturas dt_Salida=> dt_Facturas
+Excel.LaunchExcel.LaunchAndOpenUnderExistingProcess Path: str_RutaExcel Visible: True ReadOnly: False UseMachineLocale: False Instance=> ExcelInstance
+Excel.AddWorksheet Instance: ExcelInstance Name: $'''Facturas Filtradas''' WorksheetPosition: Excel.WorksheetPosition.Last
+Excel.CloseExcel.Close Instance: ExcelInstance
+CALL Escribir_Excel in_Datos: dt_Facturas in_str_RutaExcel: str_RutaExcel
+Excel.LaunchExcel.LaunchAndOpenUnderExistingProcess Path: str_RutaExcel Visible: True ReadOnly: False UseMachineLocale: False Instance=> ExcelInstance
+Excel.SetActiveWorksheet.ActivateWorksheetByName Instance: ExcelInstance Name: $'''Facturas Filtradas'''
+Excel.InsertRow Instance: ExcelInstance Index: 1
+Excel.InsertRow Instance: ExcelInstance Index: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance Value: $'''FACTURAS FILTRADAS''' Column: $'''A''' Row: 1
+Excel.CloseExcel.CloseAndSave Instance: ExcelInstance
+DateTime.GetCurrentDateTime.Local DateTimeFormat: DateTime.DateTimeFormat.DateAndTime CurrentDateTime=> FechaActual
+Text.ConvertDateTimeToText.FromCustomDateTime DateTime: FechaActual CustomFormat: $'''dd_MM_yyyy''' Result=> str_FechaActual
+File.RenameFiles.Rename Files: str_RutaExcel NewName: $'''Facturas_Filtradas_%str_FechaActual%''' KeepExtension: True IfFileExists: File.IfExists.DoNothing RenamedFiles=> RenamedFiles

@@ -1,0 +1,6 @@
+SET int_Numero TO 5
+IF int_Numero > 3 THEN
+    Display.ShowMessageDialog.ShowMessage Title: $'''PoC''' Message: $'''El numero es mayor''' Icon: Display.Icon.None Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False ButtonPressed=> BotonPoC
+ELSE
+    Display.ShowMessageDialog.ShowMessage Title: $'''PoC''' Message: $'''El numero es menor''' Icon: Display.Icon.None Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False ButtonPressed=> BotonPoC
+END

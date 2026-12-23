@@ -1,0 +1,1 @@
+Variables.FilterDataTable DataTable: in_dt_Facturas FilterParameters: { ^['RULE', 'COLUMN', 'OPERATOR', 'VALUE'], [$'''And''', $'''Estado''', $'''Equal''', $'''Pendiente'''] } MatchCase: True FilteredDataTable=> dt_Salida

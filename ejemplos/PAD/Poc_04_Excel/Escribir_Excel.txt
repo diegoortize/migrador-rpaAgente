@@ -1,0 +1,4 @@
+Excel.LaunchExcel.LaunchAndOpenUnderExistingProcess Path: in_str_RutaExcel Visible: True ReadOnly: False UseMachineLocale: False Instance=> ExcelInstance
+Excel.SetActiveWorksheet.ActivateWorksheetByName Instance: ExcelInstance Name: $'''Facturas Filtradas'''
+Excel.WriteToExcel.Write Instance: ExcelInstance Value: in_Datos
+Excel.CloseExcel.Close Instance: ExcelInstance

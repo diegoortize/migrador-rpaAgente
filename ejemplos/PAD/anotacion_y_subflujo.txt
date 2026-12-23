@@ -1,0 +1,6 @@
+# La anotación propia se conserva al volver a copiar desde PAD (trazabilidad).
+@@source: 'MigradorUiPath'
+SET Contador TO 0
+# Llamada a subflujo: se pega aunque el subflujo todavía no exista.
+SET Entrada TO $'''hola'''
+CALL Subflujo_Migrado

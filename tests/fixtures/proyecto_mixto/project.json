@@ -1,0 +1,8 @@
+{
+  "name": "Demo_Mixto",
+  "description": "Ejemplo escrito a mano (no exportado de Studio) para probar casos verdes, amarillos y rojos.",
+  "main": "Main.xaml",
+  "dependencies": { "UiPath.System.Activities": "[26.12.0]" },
+  "expressionLanguage": "VisualBasic",
+  "targetFramework": "Windows"
+}

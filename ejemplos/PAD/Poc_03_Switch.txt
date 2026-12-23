@@ -1,0 +1,9 @@
+SET int_Opcion TO 2
+SWITCH int_Opcion
+    CASE = 1
+        Display.ShowMessageDialog.ShowMessage Title: $'''PoC''' Message: $'''Uno''' Icon: Display.Icon.None Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False ButtonPressed=> BotonPoC
+    CASE = 2
+        Display.ShowMessageDialog.ShowMessage Title: $'''PoC''' Message: $'''Dos''' Icon: Display.Icon.None Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False ButtonPressed=> BotonPoC
+    CASE = 3
+        Display.ShowMessageDialog.ShowMessage Title: $'''PoC''' Message: $'''Tres''' Icon: Display.Icon.None Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False ButtonPressed=> BotonPoC
+END

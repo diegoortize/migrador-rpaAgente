@@ -1,0 +1,5 @@
+SET int_Contador TO 0
+LOOP WHILE (int_Contador) < (3)
+    Variables.IncreaseVariable Value: int_Contador IncrementValue: 1 IncreasedValue=> int_Contador
+END
+Display.ShowMessageDialog.ShowMessage Title: $'''PoC''' Message: int_Contador Icon: Display.Icon.None Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False ButtonPressed=> BotonPoC

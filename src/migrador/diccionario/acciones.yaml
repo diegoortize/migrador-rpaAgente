@@ -1,0 +1,186 @@
+# Diccionario de acciones v0.1: UiPath → acción canónica → plantilla Robin de PAD.
+#
+# Regla de oro: cada plantilla `robin` sale de una captura real en `ejemplos/PAD/`
+# (campo `fuente`). PAD descarta TODO lo pegado si una sola línea es inválida,
+# así que aquí no se escribe nada de memoria.
+#
+# `uipath` lista los nombres de actividad tal como aparecen en el XAML
+# (`ui:` = espacio de nombres de UiPath; sin prefijo = Windows Workflow).
+# Los huecos `{...}` los rellena el generador con expresiones ya traducidas.
+
+version: "0.1"
+
+acciones:
+  bloque:
+    descripcion: Agrupa pasos. PAD no tiene secuencias anidadas, así que se aplana.
+    uipath: [Sequence, "ueab:ExcelProcessScopeX"]
+    estado: verde
+
+  comentario:
+    descripcion: Comentario
+    uipath: ["ui:Comment"]
+    estado: verde
+    fuente: ejemplos/PAD/control_flujo.txt
+    robin: "# {texto}"
+
+  asignar:
+    descripcion: Asignar un valor a una variable
+    uipath: [Assign]
+    estado: verde
+    fuente: ejemplos/PAD/control_flujo.txt
+    robin: "SET {variable} TO {valor}"
+
+  si:
+    descripcion: Condición si / si no
+    uipath: [If]
+    estado: verde
+    fuente: ejemplos/PAD/Poc_01_If.txt
+    robin:
+      abrir: "IF {condicion} THEN"
+      sino: "ELSE"
+      cerrar: "END"
+
+  mientras:
+    descripcion: Bucle mientras se cumpla una condición
+    uipath: [While, "ui:InterruptibleWhile"]
+    estado: verde
+    fuente: ejemplos/PAD/Poc_02_While.txt, ejemplos/PAD/demo_mixto_validado.txt
+    robin:
+      abrir: "LOOP WHILE ({izquierda}) {operador} ({derecha})"
+      abrir_compuesta: "LOOP WHILE ({condicion})"
+      cerrar: "END"
+
+  segun:
+    descripcion: Según el valor (switch)
+    uipath: [Switch]
+    estado: verde
+    fuente: ejemplos/PAD/Poc_03_Switch.txt, ejemplos/PAD/demo_mixto_validado.txt  # CASE con números y con texto
+    robin:
+      abrir: "SWITCH {valor}"
+      caso: "CASE = {valor}"
+      cerrar: "END"
+
+  mensaje.mostrar:
+    descripcion: Mostrar un mensaje en pantalla
+    uipath: ["ui:MessageBox"]
+    estado: verde
+    fuente: ejemplos/PAD/Poc_01_If.txt
+    robin: "Display.ShowMessageDialog.ShowMessage Title: {titulo} Message: {mensaje} Icon: Display.Icon.None Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False ButtonPressed=> {boton}"
+
+  # --- Subflujos (Invoke Workflow File) ---------------------------------------
+  subflujo.llamar:
+    descripcion: Llamar a otro flujo (cada XAML es un subflujo de PAD con el mismo nombre)
+    uipath: ["ui:InvokeWorkflowFile"]
+    estado: verde
+    fuente: ejemplos/PAD/Poc_04_Excel/Main.txt
+    # Entradas «nombre: valor» y después salidas «nombre=> variable».
+    robin: "CALL {nombre}{argumentos}"
+
+  # --- Excel (actividades «Workbook» de UiPath.System) -------------------------
+  # Cada actividad Workbook abre y cierra el libro. El generador agrupa las que van
+  # seguidas sobre el mismo archivo en una sola sesión de Excel (como en la captura).
+  excel.abrir:
+    descripcion: Auxiliar del generador para abrir el libro
+    estado: verde
+    fuente: ejemplos/PAD/Poc_04_Excel/Main.txt
+    robin: "Excel.LaunchExcel.LaunchAndOpenUnderExistingProcess Path: {ruta} Visible: True ReadOnly: False UseMachineLocale: False Instance=> ExcelInstance"
+  excel.activar_hoja:
+    descripcion: Auxiliar del generador para cambiar de hoja
+    estado: verde
+    fuente: ejemplos/PAD/Poc_04_Excel/Obtener_Datos_Excel.txt
+    robin: "Excel.SetActiveWorksheet.ActivateWorksheetByName Instance: ExcelInstance Name: {hoja}"
+  excel.cerrar:
+    descripcion: Auxiliar del generador para cerrar sin guardar (solo lecturas)
+    estado: verde
+    fuente: ejemplos/PAD/Poc_04_Excel/Obtener_Datos_Excel.txt
+    robin: "Excel.CloseExcel.Close Instance: ExcelInstance"
+  excel.cerrar_guardar:
+    descripcion: Auxiliar del generador para cerrar guardando (si hubo cambios)
+    estado: verde
+    fuente: ejemplos/PAD/Poc_04_Excel/Main.txt
+    robin: "Excel.CloseExcel.CloseAndSave Instance: ExcelInstance"
+
+  excel.leer_hoja:
+    descripcion: Leer toda la hoja a una tabla
+    uipath: ["ui:ReadRange"]
+    estado: verde
+    fuente: ejemplos/PAD/Poc_04_Excel/Obtener_Datos_Excel.txt
+    robin: "Excel.ReadFromExcel.ReadAllCells Instance: ExcelInstance GetCellContentsMode: Excel.GetCellContentsMode.FormattedTextValues FirstLineIsHeader: {encabezados} RangeValue=> {salida}"
+  excel.escribir_hoja:
+    descripcion: Escribir una tabla en la hoja (desde A1)
+    uipath: ["ui:WriteRange"]
+    estado: verde
+    fuente: ejemplos/PAD/Poc_04_Excel/Escribir_Excel.txt
+    robin: "Excel.WriteToExcel.Write Instance: ExcelInstance Value: {datos}"
+  excel.agregar_hoja:
+    descripcion: Añadir una hoja al final del libro
+    uipath: ["ui:InsertSheet"]
+    estado: verde
+    fuente: ejemplos/PAD/Poc_04_Excel/Main.txt
+    robin: "Excel.AddWorksheet Instance: ExcelInstance Name: {hoja} WorksheetPosition: Excel.WorksheetPosition.Last"
+  excel.insertar_filas:
+    descripcion: Insertar filas al principio de la hoja (una línea por fila)
+    uipath: ["ui:InsertRows"]
+    estado: verde
+    fuente: ejemplos/PAD/Poc_04_Excel/Main.txt
+    robin: "Excel.InsertRow Instance: ExcelInstance Index: {indice}"
+  excel.escribir_celda:
+    descripcion: Escribir un valor en una celda
+    uipath: ["ui:WriteCell"]
+    estado: verde
+    fuente: ejemplos/PAD/Poc_04_Excel/Main.txt
+    robin: "Excel.WriteToExcel.WriteCell Instance: ExcelInstance Value: {valor} Column: {columna} Row: {fila}"
+
+  # --- Archivos ----------------------------------------------------------------
+  archivo.renombrar:
+    descripcion: Renombrar un archivo conservando la extensión
+    uipath: ["ui:RenameFileX"]
+    estado: verde
+    fuente: ejemplos/PAD/Poc_04_Excel/Main.txt
+    robin: "File.RenameFiles.Rename Files: {archivo} NewName: {nombre} KeepExtension: True IfFileExists: File.IfExists.DoNothing RenamedFiles=> RenamedFiles"
+
+  # --- Acciones previas que genera el traductor de expresiones -----------------
+  fecha.actual:
+    descripcion: Fecha y hora actuales (para Now.ToString(...))
+    estado: verde
+    fuente: ejemplos/PAD/Poc_04_Excel/Main.txt
+    robin: "DateTime.GetCurrentDateTime.Local DateTimeFormat: DateTime.DateTimeFormat.DateAndTime CurrentDateTime=> {salida}"
+  fecha.a_texto:
+    descripcion: Fecha a texto con formato (para Now.ToString("formato"))
+    estado: verde
+    fuente: ejemplos/PAD/Poc_04_Excel/Main.txt
+    robin: "Text.ConvertDateTimeToText.FromCustomDateTime DateTime: {fecha} CustomFormat: {formato} Result=> {salida}"
+
+  # --- Capturada, pero aún sin reconocer en UiPath ------------------------------
+  datatable.filtrar:
+    descripcion: >-
+      Filtrar una tabla por columna = valor. En UiPath suele escribirse con LINQ
+      (dt.AsEnumerable().Where(...)); falta reconocer ese patrón en el lector.
+    estado: verde
+    fuente: ejemplos/PAD/Poc_04_Excel/Filtrar_Pendientes.txt
+    robin: "Variables.FilterDataTable DataTable: {tabla} FilterParameters: { ^['RULE', 'COLUMN', 'OPERATOR', 'VALUE'], [$'''And''', {columna}, $'''Equal''', {valor}] } MatchCase: True FilteredDataTable=> {salida}"
+
+# Actividades conocidas que todavía no se migran, con el motivo. Salen en rojo
+# en el informe y como `# TODO` en el Robin generado.
+pendientes:
+  "ui:LogMessage": PAD no tiene registro de mensajes; falta decidir el reemplazo (archivo de log o comentario).
+  DoWhile: PAD no tiene bucle hacer-mientras; hay que reescribirlo como LOOP WHILE.
+  "ui:ForEach": Falta la captura de «Para cada» en PAD.
+  ForEach: Falta la captura de «Para cada» en PAD.
+  "ui:ForEachRow": Falta la captura de «Para cada» sobre filas en PAD.
+  "ui:Delay": Falta la captura de «Esperar» en PAD.
+  Delay: Falta la captura de «Esperar» en PAD.
+  TryCatch: Falta la captura de «En caso de error» en PAD.
+  "ui:MultipleAssign": Pendiente de traducir como varios SET.
+  "ui:ExcelApplicationScope": Excel clásico (Excel Application Scope), pendiente de captura.
+  "ui:ExcelReadRange": Excel clásico (dentro de Excel Application Scope), pendiente de captura.
+  "ui:ExcelWriteRange": Excel clásico (dentro de Excel Application Scope), pendiente de captura.
+  "ueab:ExcelApplicationCard": Excel moderno (Use Excel File), pendiente de captura.
+  "ueab:FormatRangeX": PAD no tiene una acción para dar formato a celdas; hacerlo a mano o con una macro.
+  "ui:ReadTextFile": Falta la captura de «Leer texto de archivo» en PAD.
+  "ui:WriteTextFile": Falta la captura de «Escribir texto en archivo» en PAD.
+  "ui:Click": Automatización de UI, versión 0.2 (traductor de selectores).
+  "ui:TypeInto": Automatización de UI, versión 0.2 (traductor de selectores).
+  "ui:GetText": Automatización de UI, versión 0.2 (traductor de selectores).
+  Flowchart: Diagramas de flujo, versión 0.4.
+  StateMachine: Máquinas de estado (REFramework), versión 0.4.

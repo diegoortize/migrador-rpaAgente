@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+salida/
+
+# Claves y configuración local
+.env
+.env.*
+
+# Proyectos y capturas de clientes: nunca se suben
+clientes/

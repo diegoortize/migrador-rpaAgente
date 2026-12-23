@@ -1,0 +1,51 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="Main" sap2010:WorkflowViewState.IdRef="ActivityBuilder_1" xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation" xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation" xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib" xmlns:sd="clr-namespace:System.Data;assembly=System.Data.Common" xmlns:ui="http://schemas.uipath.com/workflow/activities" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:Members>
+    <x:Property Name="in_Cliente" Type="InArgument(x:String)" />
+    <x:Property Name="out_Total" Type="OutArgument(x:Int32)" />
+  </x:Members>
+  <Sequence DisplayName="Main Sequence" sap2010:WorkflowViewState.IdRef="Sequence_1">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="x:String" Default="Pendiente" Name="str_Estado" />
+      <Variable x:TypeArguments="x:Int32" Default="0" Name="int_Intentos" />
+      <Variable x:TypeArguments="x:Boolean" Name="bool_Listo" />
+      <Variable x:TypeArguments="sd:DataTable" Name="dt_Datos" />
+    </Sequence.Variables>
+    <ui:Comment DisplayName="Comentario" sap2010:WorkflowViewState.IdRef="Comment_1" Text="Demo: casos verdes, amarillos y rojos" />
+    <ui:LogMessage DisplayName="Log inicio" sap2010:WorkflowViewState.IdRef="LogMessage_1" Level="Info" Message="[&quot;Inicio para &quot; + in_Cliente]" />
+    <Assign DisplayName="Saludo" sap2010:WorkflowViewState.IdRef="Assign_1">
+      <Assign.To><OutArgument x:TypeArguments="x:String">[str_Estado]</OutArgument></Assign.To>
+      <Assign.Value><InArgument x:TypeArguments="x:String">["Procesando " &amp; in_Cliente]</InArgument></Assign.Value>
+    </Assign>
+    <ui:InterruptibleWhile DisplayName="Reintentos" sap2010:WorkflowViewState.IdRef="InterruptibleWhile_1" Condition="[int_Intentos &lt; 3 AndAlso Not bool_Listo]">
+      <ui:InterruptibleWhile.Body>
+        <Sequence DisplayName="Cuerpo" sap2010:WorkflowViewState.IdRef="Sequence_2">
+          <Assign DisplayName="Sumar intento" sap2010:WorkflowViewState.IdRef="Assign_2">
+            <Assign.To><OutArgument x:TypeArguments="x:Int32">[int_Intentos]</OutArgument></Assign.To>
+            <Assign.Value><InArgument x:TypeArguments="x:Int32">[int_Intentos + 1]</InArgument></Assign.Value>
+          </Assign>
+          <If DisplayName="¿Tercer intento?" sap2010:WorkflowViewState.IdRef="If_1" Condition="[int_Intentos = 3]">
+            <If.Then>
+              <Assign DisplayName="Marcar listo" sap2010:WorkflowViewState.IdRef="Assign_3">
+                <Assign.To><OutArgument x:TypeArguments="x:Boolean">[bool_Listo]</OutArgument></Assign.To>
+                <Assign.Value><InArgument x:TypeArguments="x:Boolean">[True]</InArgument></Assign.Value>
+              </Assign>
+            </If.Then>
+          </If>
+          <ui:Delay DisplayName="Esperar" sap2010:WorkflowViewState.IdRef="Delay_1" Duration="00:00:01" />
+        </Sequence>
+      </ui:InterruptibleWhile.Body>
+    </ui:InterruptibleWhile>
+    <Assign DisplayName="Contar filas" sap2010:WorkflowViewState.IdRef="Assign_4">
+      <Assign.To><OutArgument x:TypeArguments="x:Int32">[out_Total]</OutArgument></Assign.To>
+      <Assign.Value><InArgument x:TypeArguments="x:Int32">[dt_Datos.Rows.Count]</InArgument></Assign.Value>
+    </Assign>
+    <Switch x:TypeArguments="x:String" DisplayName="Según estado" Expression="[str_Estado]" sap2010:WorkflowViewState.IdRef="Switch`1_1">
+      <Switch.Default>
+        <ui:MessageBox DisplayName="Otro" sap2010:WorkflowViewState.IdRef="MessageBox_1" Text="Estado desconocido" />
+      </Switch.Default>
+      <ui:MessageBox x:Key="Pendiente" DisplayName="Pendiente" sap2010:WorkflowViewState.IdRef="MessageBox_2" Text="Sigue pendiente" />
+    </Switch>
+    <ui:MessageBox Caption="Resultado" DisplayName="Resumen" sap2010:WorkflowViewState.IdRef="MessageBox_3" Text="[&quot;Intentos: &quot; + int_Intentos.ToString + &quot; de 3&quot;]" />
+    <ui:InvokeWorkflowFile DisplayName="Procesar" sap2010:WorkflowViewState.IdRef="InvokeWorkflowFile_1" WorkflowFileName="Procesar.xaml" />
+  </Sequence>
+</Activity>

@@ -1,0 +1,6 @@
+{
+  "Name": "Poc_02_While",
+  "ProjectType": "Process",
+  "Description": "Blank Process",
+  "MainFile": "Main.xaml"
+}

@@ -1,0 +1,4 @@
+# Validado con Icon: Display.Icon.Information.
+# Display.Icon.Error NO es válido: hace que PAD descarte el bloque entero.
+SET Contador TO 3
+Display.ShowMessageDialog.ShowMessage Title: $'''Migrador''' Message: $'''contador = %Contador%''' Icon: Display.Icon.Information Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False ButtonPressed=> ButtonPressed
