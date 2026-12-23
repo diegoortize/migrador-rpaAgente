@@ -46,7 +46,7 @@ migrar catalogo Excel.CloseExcel.Close
 ```
 
 - 🟢 **Verde:** plantilla verificada en PAD.
-- 🟡 **Amarillo:** sintaxis sin verificar; lleva un `# REVISAR`.
+- 🟡 **Amarillo:** sintaxis del catálogo o sin verificar en nuestro PAD; lleva un `# REVISAR`.
 - 🔴 **Rojo:** sin resolver; queda un `# TODO`. Es lo que recibirá el agente.
 
 Pruebas:
@@ -67,6 +67,7 @@ pytest
 | `src/migrador/validador/` | Comprueba el Robin antes de pegarlo |
 | `src/migrador/generador/` | IR → Robin |
 | `src/migrador/analizador/` | Informe de migrabilidad |
+| `pruebas_pad/` | Textos cortos para comprobar en PAD la sintaxis nueva |
 | `ejemplos/` | Proyectos UiPath de prueba y capturas reales de PAD |
 | `docs/` | Contexto, arquitectura y hallazgos sobre PAD |
 

@@ -1,0 +1,2 @@
+@@source: 'UiPath:Assign_1'
+SET Contador TO 1

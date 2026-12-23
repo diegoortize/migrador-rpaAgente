@@ -1,0 +1,47 @@
+<Activity x:Class="Main" xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation" xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib" xmlns:sd="clr-namespace:System.Data;assembly=System.Data.Common" xmlns:ui="http://schemas.uipath.com/workflow/activities" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:Members>
+    <x:Property Name="in_Nombres" Type="InArgument(scg:List(x:String))" />
+    <x:Property Name="in_Tabla" Type="InArgument(sd:DataTable)" />
+    <x:Property Name="in_Ruta" Type="InArgument(x:String)" />
+  </x:Members>
+  <Sequence DisplayName="Reglas" sap2010:WorkflowViewState.IdRef="Sequence_1">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="x:Int32" Name="int_Indice" />
+      <Variable x:TypeArguments="x:String" Name="str_Texto" />
+    </Sequence.Variables>
+    <ui:LogMessage DisplayName="Inicio" sap2010:WorkflowViewState.IdRef="LogMessage_1" Level="Info" Message="Inicio" />
+    <ui:LogMessage DisplayName="Aviso" sap2010:WorkflowViewState.IdRef="LogMessage_2" Level="[UiPath.Core.Activities.LogLevel.Warn]" Message="[&quot;Ruta: &quot; + in_Ruta]" />
+    <ui:ForEach x:TypeArguments="x:String" CurrentIndex="[int_Indice]" DisplayName="Nombres" sap2010:WorkflowViewState.IdRef="ForEach`1_1" Values="[in_Nombres]">
+      <ui:ForEach.Body>
+        <ActivityAction x:TypeArguments="x:String">
+          <ActivityAction.Argument><DelegateInArgument x:TypeArguments="x:String" Name="item" /></ActivityAction.Argument>
+          <Sequence DisplayName="Cuerpo" sap2010:WorkflowViewState.IdRef="Sequence_2">
+            <If DisplayName="Saltar" sap2010:WorkflowViewState.IdRef="If_1" Condition="[int_Indice = 0]">
+              <If.Then><ui:Continue DisplayName="Siguiente" sap2010:WorkflowViewState.IdRef="Continue_1" /></If.Then>
+              <If.Else><ui:Break DisplayName="Salir" sap2010:WorkflowViewState.IdRef="Break_1" /></If.Else>
+            </If>
+          </Sequence>
+        </ActivityAction>
+      </ui:ForEach.Body>
+    </ui:ForEach>
+    <ui:ForEachRow DataTable="[in_Tabla]" DisplayName="Filas" sap2010:WorkflowViewState.IdRef="ForEachRow_1">
+      <ui:ForEachRow.Body>
+        <ActivityAction x:TypeArguments="sd:DataRow">
+          <ActivityAction.Argument><DelegateInArgument x:TypeArguments="sd:DataRow" Name="row" /></ActivityAction.Argument>
+          <If DisplayName="Pendiente" sap2010:WorkflowViewState.IdRef="If_2" Condition="[row(&quot;Estado&quot;).ToString = &quot;Pendiente&quot;]">
+            <If.Then>
+              <ui:AppendLine DisplayName="Anotar" sap2010:WorkflowViewState.IdRef="AppendLine_1" FileName="[in_Ruta]" Text="[&quot;Cliente &quot; + row.Item(&quot;Nombre&quot;).ToString]" />
+            </If.Then>
+          </If>
+        </ActivityAction>
+      </ui:ForEachRow.Body>
+    </ui:ForEachRow>
+    <ui:Delay DisplayName="Esperar" sap2010:WorkflowViewState.IdRef="Delay_1" Duration="00:01:30" />
+    <ui:WriteTextFile DisplayName="Escribir" sap2010:WorkflowViewState.IdRef="WriteTextFile_1" FileName="C:\Datos\salida.txt" Text="Hola" Encoding="utf-8" />
+    <ui:ReadTextFile DisplayName="Leer" sap2010:WorkflowViewState.IdRef="ReadTextFile_1" FileName="C:\Datos\salida.txt" Content="[str_Texto]" />
+    <Switch x:TypeArguments="x:String" DisplayName="Según texto" Expression="[str_Texto]" sap2010:WorkflowViewState.IdRef="Switch`1_1">
+      <Switch.Default><ui:Delay DisplayName="Pausa" sap2010:WorkflowViewState.IdRef="Delay_2" Duration="[TimeSpan.FromSeconds(2)]" /></Switch.Default>
+      <ui:Comment x:Key="Hola" DisplayName="Nada" sap2010:WorkflowViewState.IdRef="Comment_1" Text="Coincide" />
+    </Switch>
+  </Sequence>
+</Activity>

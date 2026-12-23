@@ -1,7 +1,7 @@
 """Generador PAD: IR → texto Robin listo para pegar en Power Automate Desktop.
 
 Reglas:
-- Solo usa plantillas del diccionario (verificadas con capturas reales).
+- Solo usa plantillas del diccionario (de capturas reales o del catálogo).
 - Lo rojo no se inventa: se escribe un comentario `# TODO` con el origen, para que
   el bloque siga pegándose entero en PAD y el hueco quede a la vista.
 - Lo amarillo se genera, precedido de un comentario `# REVISAR`.
@@ -82,7 +82,7 @@ class GeneradorRobin:
             self._todo(nivel, paso)
             return
         expresiones_rojas = [v for v in paso.params.values() if isinstance(v, Expresion) and v.estado == ROJO]
-        if expresiones_rojas or (paso.estado == ROJO and paso.accion not in ("segun",)):
+        if expresiones_rojas or paso.estado == ROJO:
             self._todo(nivel, paso)
             return
         if paso.estado_total() == AMARILLO:
@@ -211,13 +211,33 @@ class GeneradorRobin:
                 continue
             self._linea(nivel + 1, p["caso"].format(valor=paso.params[clave].pad))
             self._bloque(pasos, nivel + 2)
-        self._linea(nivel, p["cerrar"])
         if paso.bloques.get("defecto"):
-            self._comentario(
-                nivel,
-                f"TODO [rojo] Caso Default de {self._describir(paso)} con "
-                f"{len(paso.bloques['defecto'])} paso(s): falta la captura de PAD.",
-            )
+            self._linea(nivel + 1, p["defecto"])
+            self._bloque(paso.bloques["defecto"], nivel + 2)
+        self._linea(nivel, p["cerrar"])
+
+    def _g_para_cada(self, paso: Paso, nivel: int) -> None:
+        p = self.dic.robin(paso.accion)
+        indice = paso.params.get("indice")
+        asignar = self.dic.robin("asignar")
+        if indice:
+            # PAD no da el índice. Se suma al empezar la vuelta para que NEXT LOOP no lo descuadre.
+            self._linea(nivel, asignar.format(variable=indice, valor=-1))
+        self._linea(nivel, p["abrir"].format(elemento=paso.params["elemento"], lista=paso.params["lista"].pad))
+        if indice:
+            self._linea(nivel + 1, asignar.format(variable=indice, valor=f"{indice} + 1"))
+        self._bloque(paso.bloques.get("cuerpo", []), nivel + 1)
+        self._linea(nivel, p["cerrar"])
+
+    _g_para_cada_fila = _g_para_cada
+
+    def _simple(self, paso: Paso, nivel: int) -> None:
+        """Acción de una línea cuyos huecos se llaman igual que sus parámetros."""
+        valores = {k: v.pad if isinstance(v, Expresion) else v for k, v in paso.params.items()}
+        self._linea(nivel, self.dic.robin(paso.accion).format(**valores))
+
+    _g_bucle_salir = _g_bucle_siguiente = _g_esperar = _g_registro_escribir = _simple
+    _g_archivo_leer_texto = _g_archivo_escribir_texto = _g_archivo_agregar_linea = _simple
 
     def _g_mensaje_mostrar(self, paso: Paso, nivel: int) -> None:
         titulo = paso.params.get("titulo")

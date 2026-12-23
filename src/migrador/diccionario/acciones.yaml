@@ -1,8 +1,10 @@
 # Diccionario de acciones v0.1: UiPath → acción canónica → plantilla Robin de PAD.
 #
-# Regla de oro: cada plantilla `robin` sale de una captura real en `ejemplos/PAD/`
-# (campo `fuente`). PAD descarta TODO lo pegado si una sola línea es inválida,
-# así que aquí no se escribe nada de memoria.
+# Regla de oro: aquí no se escribe nada de memoria, porque PAD descarta TODO lo pegado si
+# una sola línea es inválida. Cada plantilla `robin` indica su `fuente`:
+# - una captura real en `ejemplos/PAD/` → `estado: verde`;
+# - `catalogo` (PAD Robin Action KB) → `estado: amarillo` hasta pegarla en nuestro PAD.
+#   Entonces se guarda la captura, se cambia la `fuente` y pasa a verde.
 #
 # `uipath` lista los nombres de actividad tal como aparecen en el XAML
 # (`ui:` = espacio de nombres de UiPath; sin prefijo = Windows Workflow).
@@ -58,7 +60,52 @@ acciones:
     robin:
       abrir: "SWITCH {valor}"
       caso: "CASE = {valor}"
+      defecto: "DEFAULT"  # Fuente: catalogo. El lector lo marca en amarillo.
       cerrar: "END"
+
+  para_cada:
+    descripcion: Repetir por cada elemento de una lista
+    uipath: ["ui:ForEach", ForEach]
+    estado: amarillo
+    fuente: catalogo
+    robin: &para_cada
+      abrir: "LOOP FOREACH {elemento} IN {lista}"
+      cerrar: "END"
+
+  para_cada.fila:
+    descripcion: Repetir por cada fila de una tabla
+    uipath: ["ui:ForEachRow"]
+    estado: amarillo
+    fuente: catalogo
+    robin: *para_cada
+
+  bucle.salir:
+    descripcion: Salir del bucle
+    uipath: ["ui:Break"]
+    estado: amarillo
+    fuente: catalogo
+    robin: "EXIT LOOP"
+
+  bucle.siguiente:
+    descripcion: Pasar a la siguiente vuelta del bucle
+    uipath: ["ui:Continue"]
+    estado: amarillo
+    fuente: catalogo
+    robin: "NEXT LOOP"
+
+  esperar:
+    descripcion: Esperar unos segundos
+    uipath: ["ui:Delay", Delay]
+    estado: amarillo
+    fuente: catalogo
+    robin: "WAIT {segundos}"
+
+  registro.escribir:
+    descripcion: Escribir un mensaje en el registro del flujo
+    uipath: ["ui:LogMessage"]
+    estado: amarillo
+    fuente: catalogo
+    robin: "Logging.LogMessage Message: {mensaje} LogLevel: Logging.LogLevel.{nivel}"
 
   mensaje.mostrar:
     descripcion: Mostrar un mensaje en pantalla
@@ -139,6 +186,25 @@ acciones:
     fuente: ejemplos/PAD/Poc_04_Excel/Main.txt
     robin: "File.RenameFiles.Rename Files: {archivo} NewName: {nombre} KeepExtension: True IfFileExists: File.IfExists.DoNothing RenamedFiles=> RenamedFiles"
 
+  archivo.leer_texto:
+    descripcion: Leer un archivo de texto
+    uipath: ["ui:ReadTextFile"]
+    estado: amarillo
+    fuente: catalogo
+    robin: "File.ReadTextFromFile.ReadText File: {archivo} Encoding: File.TextFileEncoding.{codificacion} Content=> {salida}"
+  archivo.escribir_texto:
+    descripcion: Escribir un archivo de texto, sustituyendo el que haya
+    uipath: ["ui:WriteTextFile"]
+    estado: amarillo
+    fuente: catalogo
+    robin: "File.WriteText File: {archivo} TextToWrite: {texto} AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.{codificacion}"
+  archivo.agregar_linea:
+    descripcion: Añadir una línea al final de un archivo de texto
+    uipath: ["ui:AppendLine"]
+    estado: amarillo
+    fuente: catalogo
+    robin: "File.WriteText File: {archivo} TextToWrite: {texto} AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.{codificacion}"
+
   # --- Acciones previas que genera el traductor de expresiones -----------------
   fecha.actual:
     descripcion: Fecha y hora actuales (para Now.ToString(...))
@@ -163,13 +229,7 @@ acciones:
 # Actividades conocidas que todavía no se migran, con el motivo. Salen en rojo
 # en el informe y como `# TODO` en el Robin generado.
 pendientes:
-  "ui:LogMessage": PAD no tiene registro de mensajes; falta decidir el reemplazo (archivo de log o comentario).
   DoWhile: PAD no tiene bucle hacer-mientras; hay que reescribirlo como LOOP WHILE.
-  "ui:ForEach": Falta la captura de «Para cada» en PAD.
-  ForEach: Falta la captura de «Para cada» en PAD.
-  "ui:ForEachRow": Falta la captura de «Para cada» sobre filas en PAD.
-  "ui:Delay": Falta la captura de «Esperar» en PAD.
-  Delay: Falta la captura de «Esperar» en PAD.
   TryCatch: Falta la captura de «En caso de error» en PAD.
   "ui:MultipleAssign": Pendiente de traducir como varios SET.
   "ui:ExcelApplicationScope": Excel clásico (Excel Application Scope), pendiente de captura.
@@ -177,8 +237,6 @@ pendientes:
   "ui:ExcelWriteRange": Excel clásico (dentro de Excel Application Scope), pendiente de captura.
   "ueab:ExcelApplicationCard": Excel moderno (Use Excel File), pendiente de captura.
   "ueab:FormatRangeX": PAD no tiene una acción para dar formato a celdas; hacerlo a mano o con una macro.
-  "ui:ReadTextFile": Falta la captura de «Leer texto de archivo» en PAD.
-  "ui:WriteTextFile": Falta la captura de «Escribir texto en archivo» en PAD.
   "ui:Click": Automatización de UI, versión 0.2 (traductor de selectores).
   "ui:TypeInto": Automatización de UI, versión 0.2 (traductor de selectores).
   "ui:GetText": Automatización de UI, versión 0.2 (traductor de selectores).

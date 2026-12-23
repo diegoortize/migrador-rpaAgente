@@ -24,6 +24,10 @@ class Diccionario:
                 return nombre
         return None
 
+    def por_verificar(self, accion: str) -> bool:
+        """La plantilla sale del catálogo y aún no se ha pegado en nuestro PAD."""
+        return self.acciones.get(accion, {}).get("estado") == "amarillo"
+
     def motivo_pendiente(self, actividad: str) -> str | None:
         return self.pendientes.get(actividad)
 

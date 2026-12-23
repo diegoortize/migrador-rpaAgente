@@ -42,6 +42,17 @@ _IGNORADAS = {"ui:CommentOut"}
 # como recurso. El lector lo resuelve a la ruta y no genera ningún paso.
 _RECURSO = re.compile(r"(?:UiPath\.Platform\.ResourceHandling\.)?LocalResource\.FromPath\((.+)\)", re.I)
 
+NOTA_CATALOGO = "sintaxis del catálogo, aún sin pegar en nuestro PAD"
+
+_VARIABLE = re.compile(r"[A-Za-z_]\w*")
+
+# Nivel de Log Message → nivel de PAD, que solo tiene tres.
+_NIVELES = {
+    "trace": "InfoLevel", "verbose": "InfoLevel", "info": "InfoLevel",
+    "warn": "WarningLevel", "error": "ErrorLevel", "fatal": "ErrorLevel",
+}
+_CODIFICACIONES = {"utf-8": "UTF8", "utf8": "UTF8", "unicode": "Unicode", "utf-16": "Unicode"}
+
 # Contenedores que no son actividades pero envuelven otras (cuerpo de los scopes).
 _ENVOLTORIOS = {"ActivityAction", "DelegateInArgument"}
 
@@ -216,7 +227,12 @@ class LectorXaml:
             if internas:
                 notas.append("Contiene: " + ", ".join(internas) + ".")
             return [Paso("no_soportado", origen, estado=ROJO, notas=notas)]
-        return manejador(el, origen)
+        pasos = manejador(el, origen)
+        for p in pasos:
+            if p.accion == accion and p.estado == VERDE and self.dic.por_verificar(accion):
+                p.estado = AMARILLO
+                p.notas.append(NOTA_CATALOGO)
+        return pasos
 
     def _a_bloque(self, el, origen) -> list[Paso]:
         self._variables(el)
@@ -271,11 +287,94 @@ class LectorXaml:
         defecto = self._bloque(el.find(f"{el.tag}.Default"))
         if defecto:
             paso.bloques["defecto"] = defecto
-            paso.estado = ROJO
-            paso.notas.append("El caso por defecto (Default) aún no tiene captura en PAD: se deja como TODO")
+            paso.estado = AMARILLO
+            paso.notas.append(f"DEFAULT: {NOTA_CATALOGO}")
         if tipo not in ("entero", "texto"):
             paso.estado = AMARILLO if paso.estado == VERDE else paso.estado
             paso.notas.append(f"Switch de tipo {tipo}: verificar en PAD.")
+        return [paso]
+
+    # -- Bucles «para cada» --------------------------------------------------------
+    def _a_para_cada(self, el, origen) -> list[Paso]:
+        return self._para_cada("para_cada", el, origen, "Values")
+
+    def _a_para_cada_fila(self, el, origen) -> list[Paso]:
+        return self._para_cada("para_cada.fila", el, origen, "DataTable")
+
+    def _para_cada(self, accion: str, el, origen, atributo: str) -> list[Paso]:
+        paso = Paso(accion, origen)
+        variable = next((h for h in el.iter() if _nombre_actividad(h.tag) == "DelegateInArgument"), None)
+        tipo = _tipo_neutro(variable.get(_X_TYPEARGS)) if variable is not None else ""
+        es_fila = accion == "para_cada.fila" or tipo.endswith(":DataRow")
+        elemento = variable.get("Name", "") if variable is not None else ""
+        paso.params["elemento"] = elemento
+        if not _VARIABLE.fullmatch(elemento):
+            paso.estado = ROJO
+            paso.notas.append("No se encontró la variable que recorre el bucle.")
+
+        fuente = _texto_expresion(el.get(atributo))[0] or _expresion_de_elemento(el.find(f"{el.tag}.{atributo}/*"))
+        if es_fila and fuente:
+            # `tabla.Rows` y `tabla.AsEnumerable()` recorren la tabla: en PAD basta con la tabla.
+            fuente = re.sub(r"^\s*(\w+)\.(?:Rows|AsEnumerable(?:\(\))?)\s*$", r"\1", fuente)
+        if fuente:
+            paso.params["lista"] = self._t(fuente, "valor")
+        else:
+            paso.estado = ROJO
+            paso.notas.append("Falta la lista o tabla que se recorre.")
+
+        indice = _texto_expresion(el.get("CurrentIndex"))[0]
+        if indice and _VARIABLE.fullmatch(indice):
+            paso.params["indice"] = indice
+        elif indice:
+            paso.estado = ROJO
+            paso.notas.append(f"El índice «{indice}» no es una variable simple.")
+
+        # Dentro del cuerpo el elemento tiene su propio tipo; al salir se recupera el anterior.
+        previo = self.tipos.get(elemento)
+        self.tipos[elemento] = "fila" if es_fila else tipo
+        cuerpo = el.find(f"{el.tag}.Body")
+        paso.bloques["cuerpo"] = self._bloque(cuerpo if cuerpo is not None else el)
+        if previo is None:
+            del self.tipos[elemento]
+        else:
+            self.tipos[elemento] = previo
+        return [paso]
+
+    def _a_bucle_salir(self, el, origen) -> list[Paso]:
+        return [Paso("bucle.salir", origen)]
+
+    def _a_bucle_siguiente(self, el, origen) -> list[Paso]:
+        return [Paso("bucle.siguiente", origen)]
+
+    # -- Esperar y registrar --------------------------------------------------------
+    def _a_esperar(self, el, origen) -> list[Paso]:
+        paso = Paso("esperar", origen)
+        fuente, es_expr = _texto_expresion(el.get("Duration"))
+        if fuente is None:
+            fuente, es_expr = _expresion_de_elemento(el.find(f"{el.tag}.Duration/*")), True
+        segundos = _segundos(fuente or "", es_expr)
+        if segundos is None:
+            paso.estado = ROJO
+            paso.notas.append(f"Duración «{fuente or ''}»: no se sabe convertir a segundos.")
+        else:
+            paso.params["segundos"] = segundos
+        return [paso]
+
+    def _a_registro_escribir(self, el, origen) -> list[Paso]:
+        paso = Paso("registro.escribir", origen)
+        mensaje = self._expr(el, "Message", "texto", literal_es_texto=True)
+        if mensaje is None:
+            paso.estado = ROJO
+            paso.notas.append("Falta el mensaje.")
+        else:
+            paso.params["mensaje"] = mensaje
+        nivel = (_texto_expresion(el.get("Level"))[0] or "Info").split(".")[-1]
+        paso.params["nivel"] = _NIVELES.get(nivel.lower(), "")
+        if not paso.params["nivel"]:
+            paso.estado = ROJO
+            paso.notas.append(f"Nivel «{nivel}» desconocido.")
+        elif nivel.lower() in ("trace", "verbose", "fatal"):
+            paso.notas.append(f"PAD no tiene el nivel {nivel}: se usa {paso.params['nivel']}")
         return [paso]
 
     def _a_mensaje_mostrar(self, el, origen) -> list[Paso]:
@@ -407,6 +506,49 @@ class LectorXaml:
         return [paso]
 
     # -- Archivos -----------------------------------------------------------------
+    def _archivo_de_texto(self, accion: str, el, origen) -> Paso:
+        """Paso con la ruta (`FileName` o un recurso) y la codificación ya resueltas."""
+        paso = Paso(accion, origen)
+        recurso, _ = _texto_expresion(el.get("File"))
+        if recurso and recurso in self.recursos:
+            paso.params["archivo"] = self._t(self.recursos[recurso], "texto")
+        elif (ruta := self._expr(el, "FileName", "texto", literal_es_texto=True)) is not None:
+            paso.params["archivo"] = ruta
+        else:
+            paso.estado = ROJO
+            paso.notas.append("No se encontró la ruta del archivo.")
+        codificacion = _texto_expresion(el.get("Encoding"))[0]
+        if not codificacion:
+            paso.params["codificacion"] = "UTF8"
+            paso.notas.append("UiPath no indica la codificación: se usa UTF-8")
+        elif codificacion.lower() in _CODIFICACIONES:
+            paso.params["codificacion"] = _CODIFICACIONES[codificacion.lower()]
+        else:
+            paso.estado = ROJO
+            paso.notas.append(f"Codificación «{codificacion}» sin equivalencia conocida.")
+        return paso
+
+    def _a_archivo_leer_texto(self, el, origen) -> list[Paso]:
+        paso = self._archivo_de_texto("archivo.leer_texto", el, origen)
+        salida = _texto_expresion(el.get("Content"))[0] or _expresion_de_elemento(el.find(f"{el.tag}.Content/*"))
+        paso.params["salida"] = salida or ""
+        if not _VARIABLE.fullmatch(salida or ""):
+            paso.estado = ROJO
+            paso.notas.append("El contenido no se guarda en una variable simple.")
+        return [paso]
+
+    def _escribir_texto(self, accion: str, el, origen) -> list[Paso]:
+        paso = self._archivo_de_texto(accion, el, origen)
+        texto = self._expr(el, "Text", "texto", literal_es_texto=True)
+        paso.params["texto"] = texto if texto is not None else self._t('""', "texto")
+        return [paso]
+
+    def _a_archivo_escribir_texto(self, el, origen) -> list[Paso]:
+        return self._escribir_texto("archivo.escribir_texto", el, origen)
+
+    def _a_archivo_agregar_linea(self, el, origen) -> list[Paso]:
+        return self._escribir_texto("archivo.agregar_linea", el, origen)
+
     def _a_archivo_renombrar(self, el, origen) -> list[Paso]:
         paso = Paso("archivo.renombrar", origen)
         ruta = self._expr(el, "FilePath", "texto", literal_es_texto=True)
@@ -420,6 +562,33 @@ class LectorXaml:
             paso.estado = ROJO
             paso.notas.append("Renombrar cambiando la extensión: solo está capturado conservándola.")
         return [paso]
+
+
+def _segundos(duracion: str, es_expresion: bool) -> str | None:
+    """Duración de UiPath → segundos para PAD (número o expresión). None si no se reconoce."""
+    if not es_expresion or duracion.strip().startswith('"'):
+        m = re.fullmatch(r"(?:(\d+)\.)?(\d+):(\d+)(?::(\d+(?:\.\d+)?))?", duracion.strip(' "'))
+        if not m:
+            return None
+        dias, horas, minutos, segundos = (float(x or 0) for x in m.groups())
+        return _numero(((dias * 24 + horas) * 60 + minutos) * 60 + segundos)
+    m = re.fullmatch(r"(?:System\.)?TimeSpan\.From(Milliseconds|Seconds|Minutes|Hours)\((\w+(?:\.\d+)?)\)", duracion.strip(), re.I)
+    if m:
+        factor = {"milliseconds": 0.001, "seconds": 1, "minutes": 60, "hours": 3600}[m[1].lower()]
+        if m[2][0].isdigit():
+            try:
+                return _numero(float(m[2]) * factor)
+            except ValueError:
+                return None
+        if factor == 1:
+            return m[2]
+        return f"{m[2]} / 1000" if factor < 1 else f"{m[2]} * {factor}"
+    m = re.fullmatch(r"New\s+(?:System\.)?TimeSpan\((\d+),\s*(\d+),\s*(\d+)\)", duracion.strip(), re.I)
+    return _numero(int(m[1]) * 3600 + int(m[2]) * 60 + int(m[3])) if m else None
+
+
+def _numero(valor: float) -> str:
+    return f"{valor:.3f}".rstrip("0").rstrip(".")
 
 
 def nombre_subflujo(archivo: str) -> str:

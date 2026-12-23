@@ -8,6 +8,8 @@ Cubre el subconjunto del MVP:
 - Concatenación de texto con `&` o `+`: `"Total: " + x.ToString` → `$'''Total: %x%'''`.
 - Fecha actual con formato: `Now.ToString("dd_MM_yyyy")` → `%str_FechaActual%`, más dos
   acciones previas: fecha actual y fecha a texto (ver `ejemplos/PAD/Poc_04_Excel/Main.txt`).
+- Celdas de una fila dentro de «para cada»: `row("Estado").ToString` → `row['Estado']`,
+  en amarillo hasta pegarlo en nuestro PAD.
 - Lógica `AndAlso`/`Not` → `AND`/`NOT` (verificado en `ejemplos/PAD/demo_mixto_validado.txt`);
   `OrElse` → `OR` sigue en amarillo hasta capturarlo.
 
@@ -35,6 +37,7 @@ _TOKEN = re.compile(
       (?P<texto>"(?:[^"]|"")*")
     | (?P<numero>\d+(?:\.\d+)?)
     | (?P<ident>[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*(?:\(\))?)
+    | (?P<sufijo>\.ToString(?:\(\))?)
     | (?P<op><>|<=|>=|[-+*/&=<>(),])
     )""",
     re.VERBOSE,
@@ -81,6 +84,36 @@ class _NoTraducible(Exception):
     pass
 
 
+def _agrupar_celdas(toks: list[tuple[str, str]], tipos: dict[str, str]) -> list[tuple[str, str]]:
+    """`row ( "Col" ) .ToString` → un único token `("celda", "row['Col']")` si `row` es una fila.
+
+    Con `.ToString` el token es `celda_texto`, para saber que un `+` concatena.
+    """
+    salida, i = [], 0
+    while i < len(toks):
+        tipo, valor = toks[i]
+        base = re.sub(r"\.item$", "", valor, flags=re.I)
+        if (
+            tipo == "ident" and tipos.get(base) == "fila" and i + 3 < len(toks)
+            and toks[i + 1][1] == "(" and toks[i + 2][0] in ("texto", "numero") and toks[i + 3][1] == ")"
+        ):
+            clave = toks[i + 2][1]
+            if toks[i + 2][0] == "texto":
+                if re.search(r"['\\%]|\"\"", clave):
+                    raise _NoTraducible(f"nombre de columna con caracteres especiales: {clave}")
+                clave = f"'{clave[1:-1]}'"
+            i += 4
+            es_texto = i < len(toks) and toks[i][0] == "sufijo"
+            salida.append(("celda_texto" if es_texto else "celda", f"{base}[{clave}]"))
+            i += es_texto
+            continue
+        if tipo == "sufijo":
+            raise _NoTraducible("usa propiedades o métodos de .NET")
+        salida.append((tipo, valor))
+        i += 1
+    return salida
+
+
 def _tokens(texto: str) -> list[tuple[str, str]]:
     pos, salida = 0, []
     texto = texto.strip()
@@ -123,7 +156,7 @@ def _operando(tipo: str, valor: str) -> tuple[str, str]:
 
 
 def _es_texto(tipo: str, valor: str, tipos: dict[str, str]) -> bool:
-    if tipo == "texto":
+    if tipo in ("texto", "celda_texto"):
         return True
     if tipo == "ident":
         base = valor.split(".")[0]
@@ -152,6 +185,8 @@ def _concatenacion(toks, tipos, expr, ctx) -> tuple[str, str, str]:
             partes.append(f"%{nombre}%")
         elif tipo == "numero":
             partes.append(valor)
+        elif tipo.startswith("celda"):
+            partes.append(f"%{valor}%")
         elif tipo == "fecha":
             partes.append(f"%{_fecha(valor, expr, ctx)}%")
         else:
@@ -171,7 +206,8 @@ def traducir(
     ctx = ctx if ctx is not None else {}
     expr = Expresion(original=original)
     try:
-        toks = _agrupar_fechas(_tokens(original))
+        toks = _agrupar_celdas(_agrupar_fechas(_tokens(original)), tipos)
+        celdas = any(t.startswith("celda") for t, _ in toks)
         if not toks:
             raise _NoTraducible("expresión vacía")
 
@@ -185,7 +221,7 @@ def traducir(
             if tipo == "texto":
                 contenido, expr.estado, expr.nota = _literal_texto(valor[1:-1])
                 expr.pad = f"$'''{contenido}'''"
-            elif tipo == "numero":
+            elif tipo == "numero" or tipo.startswith("celda"):
                 expr.pad = valor
             elif tipo == "fecha":
                 nombre = _fecha(valor, expr, ctx)
@@ -196,7 +232,7 @@ def traducir(
                 expr.pad, expr.estado = _operando(tipo, valor)
             else:
                 raise _NoTraducible(f"operador suelto «{valor}»")
-            return expr
+            return _avisar_celda(expr) if celdas else expr
 
         # Caso 2: concatenación de texto.
         hay_ampersand = any(v == "&" for _, v in toks)
@@ -204,7 +240,7 @@ def traducir(
         hay_comparacion = any(v in ("=", "<>", "<", ">", "<=", ">=") for t, v in toks if t == "op")
         if (hay_ampersand or hay_texto) and not hay_comparacion and contexto != "condicion":
             expr.pad, expr.estado, expr.nota = _concatenacion(toks, tipos, expr, ctx)
-            return expr
+            return _avisar_celda(expr) if celdas else expr
 
         # Caso 3: aritmética, comparaciones y lógica.
         partes, estado, notas = [], VERDE, []
@@ -214,7 +250,7 @@ def traducir(
                 partes.append(f"$'''{contenido}'''")
                 estado = peor(estado, AMARILLO)
                 notas.append(nota or "texto dentro de una operación: verificar en PAD")
-            elif tipo == "numero":
+            elif tipo == "numero" or tipo.startswith("celda"):
                 partes.append(valor)
             elif tipo == "ident" and valor.lower() in _LOGICOS:
                 operador = _LOGICOS[valor.lower()]
@@ -247,10 +283,16 @@ def traducir(
             notas.append("operación dentro de un texto: verificar en PAD")
         expr.pad, expr.estado = texto, estado
         expr.nota = "; ".join(dict.fromkeys(n for n in notas if n))
-        return expr
+        return _avisar_celda(expr) if celdas else expr
     except _NoTraducible as e:
         expr.pad, expr.estado, expr.nota, expr.previos = None, ROJO, str(e), []
         return expr
+
+
+def _avisar_celda(expr: Expresion) -> Expresion:
+    expr.estado = peor(expr.estado, AMARILLO)
+    expr.nota = "; ".join(filter(None, [expr.nota, "celda de una fila: sintaxis del catálogo"]))
+    return expr
 
 
 def partir_comparacion(pad: str) -> tuple[str, str, str] | None:

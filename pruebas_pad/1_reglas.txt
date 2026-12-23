@@ -1,0 +1,32 @@
+# Prueba 1: reglas del paso 5
+SET Ruta TO $'''C:\\Users\\Public\\Documents\\prueba_migrador.txt'''
+SET Nombres TO ['Ana', 'Luis', 'Eva']
+SET Tabla TO { ^['Nombre', 'Estado'], ['Ana', 'Pendiente'], ['Luis', 'Pagada'], ['Eva', 'Pendiente'] }
+Logging.LogMessage Message: $'''Inicio de la prueba''' LogLevel: Logging.LogLevel.InfoLevel
+File.WriteText File: Ruta TextToWrite: $'''Inicio''' AppendNewLine: True IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
+SET Indice TO -1
+LOOP FOREACH item IN Nombres
+    SET Indice TO Indice + 1
+    IF Indice = 0 THEN
+        NEXT LOOP
+    END
+    File.WriteText File: Ruta TextToWrite: $'''%Indice% %item%''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
+    IF Indice = 1 THEN
+        EXIT LOOP
+    END
+END
+LOOP FOREACH row IN Tabla
+    IF row['Estado'] = $'''Pendiente''' THEN
+        File.WriteText File: Ruta TextToWrite: $'''Pendiente: %row['Nombre']%''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
+    END
+END
+WAIT 2
+File.ReadTextFromFile.ReadText File: Ruta Encoding: File.TextFileEncoding.UTF8 Content=> Contenido
+SWITCH Indice
+    CASE = 0
+        SET Rama TO $'''cero'''
+    DEFAULT
+        SET Rama TO $'''por defecto'''
+END
+Display.ShowMessageDialog.ShowMessage Title: $'''Prueba 1''' Message: $'''%Contenido%
+Rama: %Rama%''' Icon: Display.Icon.ErrorIcon Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False ButtonPressed=> Boton

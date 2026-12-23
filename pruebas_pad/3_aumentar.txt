@@ -1,0 +1,2 @@
+SET Contador TO 1
+Variables.IncreaseVariable Value: Contador IncrementValue: 1

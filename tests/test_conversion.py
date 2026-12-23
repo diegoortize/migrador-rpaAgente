@@ -17,6 +17,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 UIPATH = RAIZ / "ejemplos" / "uipath"
 PAD = RAIZ / "ejemplos" / "PAD"
 MIXTO = Path(__file__).parent / "fixtures" / "proyecto_mixto"
+REGLAS = Path(__file__).parent / "fixtures" / "proyecto_reglas"
 
 # Las capturas usan este título y esta variable de botón.
 OPCIONES_POC = OpcionesRobin(titulo_mensaje="PoC", variable_boton="BotonPoC", encabezado=False)
@@ -64,12 +65,12 @@ def test_ejemplos_reales_todo_verde():
 def test_proyecto_mixto_semaforo():
     flujo = leer_xaml(MIXTO / "Main.xaml")
     r = resumir([flujo])
-    assert (r.por_estado[VERDE], r.por_estado[AMARILLO], r.por_estado[ROJO]) == (10, 0, 4)
+    assert (r.por_estado[VERDE], r.por_estado[AMARILLO], r.por_estado[ROJO]) == (10, 3, 1)
     assert [a.nombre for a in flujo.argumentos] == ["in_Cliente", "out_Total"]
 
 
 def _comienzos_verificados() -> tuple[str, ...]:
-    """Inicio de cada plantilla del diccionario (todas salen de capturas reales de PAD)."""
+    """Inicio de cada plantilla del diccionario (de capturas reales o del catálogo)."""
     plantillas = []
     for datos in cargar().acciones.values():
         robin = datos.get("robin")
@@ -78,7 +79,7 @@ def _comienzos_verificados() -> tuple[str, ...]:
 
 
 _XAML = [UIPATH / "Poc_01_If" / "Main.xaml", UIPATH / "Poc_02_While" / "Main.xaml",
-         UIPATH / "Poc_03_Switch" / "Main.xaml", MIXTO / "Main.xaml"] + sorted((UIPATH / "Poc_04_Excel").glob("*.xaml"))
+         UIPATH / "Poc_03_Switch" / "Main.xaml", MIXTO / "Main.xaml", REGLAS / "Main.xaml"] + sorted((UIPATH / "Poc_04_Excel").glob("*.xaml"))
 
 
 @pytest.mark.parametrize("xaml", _XAML, ids=lambda p: f"{p.parent.name}/{p.name}")
@@ -127,7 +128,10 @@ def test_poc4_obtener_datos():
 
 
 def test_poc4_escribir_guarda_al_cerrar():
-    assert _generado_poc4("Escribir_Excel") == _esperado_poc4("Escribir_Excel", {CERRAR: CERRAR_GUARDAR})
+    # La captura no incluía el Log Message final del proyecto de UiPath.
+    registro = "Logging.LogMessage Message: $'''Se ingresaron los datos filtrados''' LogLevel: Logging.LogLevel.InfoLevel"
+    esperado = _esperado_poc4("Escribir_Excel", {CERRAR: CERRAR_GUARDAR})
+    assert _generado_poc4("Escribir_Excel") == esperado + [registro]
 
 
 def test_poc4_linq_queda_en_rojo():
@@ -145,7 +149,6 @@ def test_poc4_recurso_de_archivo_no_genera_paso():
 
 def test_lo_rojo_queda_como_todo():
     texto = generar_robin(leer_xaml(MIXTO / "Main.xaml"))
-    assert "# TODO [rojo] ui:LogMessage «Log inicio» (LogMessage_1)" in texto
     assert "# TODO [rojo] Assign «Contar filas» (Assign_4)" in texto
     assert "dt_Datos.Rows.Count" in texto
     assert "SET out_Total" not in texto
